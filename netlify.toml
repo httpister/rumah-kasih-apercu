@@ -1,0 +1,3 @@
+# Mise en ligne sur Netlify : le site est servi tel quel depuis ce dossier, sans étape de construction.
+[build]
+  publish = "."

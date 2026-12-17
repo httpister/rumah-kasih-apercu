@@ -1,0 +1,3 @@
+# Redirections Netlify (une par ligne : ancienne-adresse  nouvelle-adresse  code)
+/villas    /villa.html    301
+/home      /              301
