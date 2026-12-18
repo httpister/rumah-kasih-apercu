@@ -1,3 +1,10 @@
 # Redirections Netlify (une par ligne : ancienne-adresse  nouvelle-adresse  code)
+
+# rumahkasih.id renvoie vers rumahkasih.com, l'adresse principale (les clients viennent du .com)
+http://rumahkasih.id/*       https://rumahkasih.com/:splat    301!
+https://rumahkasih.id/*      https://rumahkasih.com/:splat    301!
+http://www.rumahkasih.id/*   https://rumahkasih.com/:splat    301!
+https://www.rumahkasih.id/*  https://rumahkasih.com/:splat    301!
+
 /villas    /villa.html    301
 /home      /              301

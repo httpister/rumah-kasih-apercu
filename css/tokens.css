@@ -67,24 +67,39 @@
   --display-xl: clamp(70px, 19.36vw, 279px);  /* très grands titres */
   --display-leading: 1;
   --display-tracking: 0;
+  --display-font: var(--font-display);
+  --display-weight: 400;
+  --display-case: uppercase;                  /* VTC Carrie toujours en capitales (son « l » minuscule est bouclé) : écrites dans le HTML */
 
   --title: clamp(22px, 2.1vw, 30px);          /* titres en capitales (noms des villas) */
   --title-leading: 1.13;
   --title-tracking: 0.016em;
+  --title-font: var(--font-body);
+  --title-weight: 400;
+  --title-case: uppercase;
 
   --quote: clamp(21px, 1.95vw, 28px);         /* citations, en Advercase */
   --quote-leading: 1.35;
   --quote-tracking: 0;
+  --quote-font: var(--font-quote);
+  --quote-weight: 400;
+  --quote-case: none;
 
   --large: 18px;                              /* liens du pied de page, en capitales */
 
   --text: 16px;                               /* texte courant */
   --text-leading: 1.6;
   --text-tracking: 0.02em;
+  --text-font: var(--font-body);
+  --text-weight: 400;
+  --text-case: none;
 
   --label: 15px;                              /* intitulés : menu, boutons, liens, surtitres */
   --label-compact: 13px;                      /* menu sur téléphone */
   --label-leading: 18px;                      /* une seule ligne d'interface */
+  --label-font: var(--font-body);
+  --label-weight: 400;
+  --label-case: none;
 
   --small: 14px;                              /* légendes, mentions du héros, barre du bas, pages légales */
   --long-leading: 1.85;                       /* longs textes en petit : pages légales, FAQ */
