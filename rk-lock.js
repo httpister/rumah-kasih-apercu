@@ -56,7 +56,7 @@
       err.textContent = "";
       btn.disabled = true;
       var raw;
-      derive(input.value.trim(), data).then(function (bits) {
+      derive(input.value.trim().toLowerCase(), data).then(function (bits) {
         raw = bits;
         return decrypt(bits, data);
       }).then(function (html) {

@@ -34,8 +34,8 @@
   --palette-night: #1d1d1d;        /* charte : Black none — le fond du site */
   --palette-night-deep: #171717;   /* site seulement : carte vidéo */
   --palette-sand: #c2b6b0;         /* site seulement : texte et boutons */
-  --palette-white: #ffffff;        /* charte : White (principale) — pas encore sur le site */
-  --palette-vintage: #f0e9e1;      /* charte : Vintage — fond du menu du haut */
+  --palette-white: #ffffff;        /* charte : White (principale) — boutons de la carte et du lecteur vidéo */
+  --palette-vintage: #f0e9e1;      /* charte : Vintage — verre du menu clair, statut de la réservation */
   --palette-white-warm: #f8f7f4;   /* charte : White (secondaire) — pas encore sur le site */
   --palette-grey: #fbfaf8;         /* charte : Grey — pas encore sur le site */
   --palette-water: #aac6d7;        /* charte : Water — pas encore sur le site */
@@ -55,10 +55,10 @@
      ======================================================================= */
 
   /* --- polices --- */
-  --font-body: "Futura PT Book", "Futura", "Century Gothic", sans-serif;
-  --font-strong: "Futura PT Medium", "Futura PT Book", "Futura", sans-serif;
-  --font-display: "VTC Carrie", "Futura PT Book", sans-serif;
-  --font-quote: "Advercase", Georgia, serif;
+  --font-body: "Futura PT Book", "Futura", "Century Gothic", sans-serif;   /* texte, menu, boutons, intitulés */
+  --font-strong: "Futura PT Medium", "Futura PT Book", "Futura", sans-serif;   /* intertitres des pages légales et de la FAQ, étiquettes de la réservation */
+  --font-display: "VTC Carrie", "Futura PT Book", sans-serif;   /* grands titres, toujours en capitales */
+  --font-quote: "Advercase", Georgia, serif;   /* citations */
   --font-strong-weight: 450;                  /* graisse déclarée par le @font-face de Futura PT Medium */
 
   /* --- styles de texte : taille, interlignage, approche ---
@@ -189,7 +189,7 @@
 /* --- transparences : calculées depuis le texte, elles suivent le thème --- */
 :root, .page-sand {
   --sand-50: color-mix(in srgb, var(--sand) 50%, transparent);   /* texte secondaire */
-  --sand-20: color-mix(in srgb, var(--sand) 20%, transparent);
+  --sand-20: color-mix(in srgb, var(--sand) 20%, transparent);   /* contours du module de réservation */
   --sand-10: color-mix(in srgb, var(--sand) 10%, transparent);   /* traits de séparation */
   --sand-05: color-mix(in srgb, var(--sand) 5%, transparent);    /* fonds discrets */
 }
@@ -205,8 +205,8 @@
    ========================================================================= */
 @media (max-width: 810px) {
   :root {
-    --gutter: 20px;
-    --section: 120px;
-    --display-xl: 17.5vw;
+    --gutter: 20px;          /* téléphone : marge resserrée */
+    --section: 120px;        /* téléphone : espace avant un intertitre, fixe */
+    --display-xl: 17.5vw;    /* téléphone : le très grand titre suit la largeur */
   }
 }
