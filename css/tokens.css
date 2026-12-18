@@ -159,6 +159,7 @@
   --duration-page-out: 1.1s;                      /* l'aplat couvre la page qu'on quitte */
   --duration-logo: 1.3s;                          /* chaque lettre du logo (comme watson.la) */
   --duration-intro-open: .7s;                     /* intro : le cadre s'ouvre */
+  --duration-intro-settle: .8s;                   /* intro : le cadre glisse du centre à la place de la vidéo */
   --duration-player-in: 1.1s;                     /* lecteur vidéo : le fond descend du haut */
   --delay-player-mask: 1.3s;                      /* lecteur vidéo : le masque s'ouvre quand le fond est presque posé */
   --duration-player-mask: 1.2s;                    /* lecteur vidéo : le masque dévoile la vidéo de haut en bas */

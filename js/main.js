@@ -1401,7 +1401,7 @@
       size();
     });
 
-    /* --- héros de l'accueil : la vidéo de la femme démarre à la fin de l'intro (qui se termine sur sa première image) ;
+    /* --- héros de l'accueil : la vidéo de la femme démarre à la fin de l'intro (chargée pendant l'intro) ;
        mouvement réduit : elle reste sur cette image --- */
     document.querySelectorAll("video.hero-loop").forEach(function (v) {
       if (reduceMotion) return;
@@ -1705,8 +1705,9 @@
   }
 
   /* =================== INTRO DE L'ACCUEIL =================== */
-  /* 1re visite de la session (classe has-intro posée par la page) : le cadre de l'image du héros s'ouvre,
-     les photos de la bande y défilent, puis le rideau se lève ; le logo et la petite boucle démarrent alors */
+  /* 1re visite de la session (classe has-intro posée par la page) : un cadre de la taille de la vidéo du héros s'ouvre
+     au centre de l'écran, les photos de la bande y défilent, il glisse à la place de la vidéo, puis le rideau se lève ;
+     le logo et la vidéo démarrent alors (chargée pendant l'intro : pas d'image fixe entre les deux) */
   var root = document.documentElement;
   var introPending = root.classList.contains("has-intro");
   function afterIntro(fn) { if (introPending) document.addEventListener("rk:intro-done", fn, { once: true }); else fn(); }
@@ -1717,11 +1718,16 @@
     var frame = intro.querySelector(".intro-frame");
     var imgs = Array.prototype.slice.call(frame.querySelectorAll("img"));
     var target = document.querySelector(".hero-loop");
-    function place() {   // le cadre se pose exactement sur l'image du héros
+    var settled = false;
+    function place() {   // le cadre prend la taille de la vidéo du héros, centré à l'écran ; une fois posé, sa place exacte
       if (!target) return;
       var r = target.getBoundingClientRect();
-      frame.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px;transform:none";
+      var x = (window.innerWidth - r.width) / 2, y = (window.innerHeight - r.height) / 2;
+      frame.style.left = x + "px"; frame.style.top = y + "px";
+      frame.style.width = r.width + "px"; frame.style.height = r.height + "px"; frame.style.transform = "none";
+      frame.style.translate = settled ? (r.left - x).toFixed(1) + "px " + (r.top - y).toFixed(1) + "px" : "0 0";
     }
+    if (target && target.tagName === "VIDEO") target.preload = "auto";   // prête à jouer quand le rideau se lève
     place();
     window.addEventListener("resize", place);
     intro.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });   // pas de défilement pendant l'intro
@@ -1736,9 +1742,14 @@
         imgs[i].classList.remove("is-on");
         i += 1;
         imgs[i].classList.add("is-on");
-        if (i === imgs.length - 1) { clearInterval(t); setTimeout(leave, 450); }   // la dernière = l'image du héros
+        if (i === imgs.length - 1) { clearInterval(t); setTimeout(settle, 300); }
       }, 120);
     });
+    function settle() {   // le cadre glisse du centre à la place de la vidéo du héros
+      settled = true; place();
+      var d = parseFloat(getComputedStyle(root).getPropertyValue("--duration-intro-settle")) || 0.8;
+      setTimeout(leave, d * 1000 + 100);
+    }
     function leave() {
       place();
       root.classList.remove("intro-lock");

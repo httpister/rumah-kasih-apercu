@@ -378,7 +378,7 @@ a.link:hover { border-color: currentColor; }
 .hero { position: relative; height: 100vh; min-height: 640px; overflow: hidden; }
 .hero-reveal { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero-loop, .hero-loop-grain { position: absolute; left: 50%; top: 42%; height: min(165px, 22vh); aspect-ratio: 120 / 165; width: auto;
-             transform: translate(-50%, -50%); object-fit: cover; }   /* centrée en largeur, un peu au-dessus du milieu (42 %, même valeur dans .intro-frame) ;
+             transform: translate(-50%, -50%); object-fit: cover; }   /* centrée en largeur, un peu au-dessus du milieu (42 %) ; le cadre de l'intro y glisse depuis le centre de l'écran ;
                                                                          rapetisse sur les écrans bas pour ne pas toucher les mentions */
 .hero-bottom { position: absolute; left: var(--gutter); right: var(--gutter); bottom: var(--space-20); }
 .hero-labels { display: flex; gap: 150px; font-size: var(--small); margin-bottom: var(--space-15); }
@@ -600,15 +600,15 @@ a.link:hover { border-color: currentColor; }
 .hero-loop, .hero-loop-grain { border-radius: var(--radius-photo); }
 
 /* --- intro de l'accueil (1re visite de la session, main.js) ---------------------------------------------
-   noir plein écran ; le cadre de l'image du héros s'ouvre, les photos de la bande y défilent,
-   puis le rideau se lève vers le bas comme entre deux pages, et l'image du héros prend le relais */
+   noir plein écran ; un cadre de la taille de la vidéo du héros s'ouvre au centre, les photos de la bande y défilent,
+   il glisse à la place de la vidéo, puis le rideau se lève vers le bas comme entre deux pages, et la vidéo prend le relais */
 .intro { display: none; }
 .has-intro .intro { display: block; position: fixed; inset: 0; z-index: var(--z-intro); background: var(--palette-night);
                     clip-path: inset(0); touch-action: none; }
 .intro-lock, .intro-lock body { overflow: hidden; }
-.intro-frame { position: absolute; left: 50%; top: 42%; height: min(165px, 22vh); aspect-ratio: 120 / 165; transform: translate(-50%, -50%);
+.intro-frame { position: absolute; left: 50%; top: 50%; height: min(165px, 22vh); aspect-ratio: 120 / 165; transform: translate(-50%, -50%);
                border-radius: var(--radius-photo); overflow: hidden; clip-path: inset(50% 0 50% 0);
-               transition: clip-path var(--duration-intro-open) var(--ease-out-expo); }
+               transition: clip-path var(--duration-intro-open) var(--ease-out-expo), translate var(--duration-intro-settle) var(--ease-page); }   /* au centre de l'écran ; translate : il glisse à la place de la vidéo du héros (main.js) */
 .intro-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
 .intro-frame img.is-on { opacity: 1; }
 .intro.is-open .intro-frame { clip-path: inset(0); }
