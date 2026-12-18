@@ -694,8 +694,8 @@
       }
       // la mention du prix sous le module (accueil, Villas) : « From IDR 800.000 per day. » devient le total du séjour
       // (prix par nuit × nombre de nuits, « IDR 3.200.000 for 4 nights. ») ; à chaque changement de dates, la phrase repart des roupies
-      var wrap = form.closest(".booking-wrap"), next = wrap && wrap.nextElementSibling;
-      var linePrice = next && next.querySelector("[data-price-line] .price");
+      var wrap = form.closest(".booking-wrap"), after = wrap && wrap.nextElementSibling;   // pas « next » : c'est le bouton du mois suivant
+      var linePrice = after && after.querySelector("[data-price-line] .price");
       var base = linePrice ? { price: linePrice.dataset.price, prefix: linePrice.dataset.prefix || "", suffix: linePrice.dataset.suffix || "" } : null;
       var TOTAL = ({ fr: " pour {n}.", id: " untuk {n}." })[lang] || " for {n}.";
       var shownTotal = "";
@@ -813,7 +813,7 @@
       on(cal.querySelector("[data-booking-clear]"), "click", function () { start = end = hover = null; step = "in"; render(); });
       on(cal.querySelector("[data-booking-close]"), "click", function () { close(true); });
       on(document, "pointerdown", function (e) { if (!cal.hidden && !e.target.closest(".booking-dates")) close(false); });
-      on(form, "keydown", function (e) { if (e.key === "Escape" && !cal.hidden) close(true); });
+      on(form, "keydown", function (e) { if (e.key === "Escape" && !cal.hidden) { e.stopPropagation(); close(true); } });   // Échap ferme le calendrier, pas ce qui l'entoure
       // voyageurs : menu déroulant (1 ou 2 adultes), au clavier avec les flèches, Entrée et Échap
       var gToggle = form.querySelector(".booking-guests-toggle"), gMenu = form.querySelector(".booking-menu");
       var gOptions = Array.prototype.slice.call(gMenu.querySelectorAll("[role=option]"));
@@ -1521,6 +1521,39 @@
       };
       if (!(window.RumahReveal && window.RumahReveal(canvas, revealSrc))) canvas.onRevealFail();
     }
+
+    /* --- page Villas, essai : « Book a stay » fixé en bas, qui s'élargit en module de réservation (style.css, .booking-dock).
+       Au survol et au clavier, le CSS suffit ; au toucher (pas de survol), le bouton ouvre (.is-open) et un toucher ailleurs referme.
+       --dock-h : la hauteur réelle du module (une ligne sur ordinateur, empilé sur mobile). Au footer, il se retire. --- */
+    document.querySelectorAll("[data-booking-dock]").forEach(function (dock) {
+      var label = dock.querySelector(".booking-dock-label"), form = dock.querySelector("form");
+      var measure = function () { dock.style.setProperty("--dock-h", form.offsetHeight + "px"); };
+      measure(); on(window, "resize", measure);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+      var setOpen = function (v) { dock.classList.toggle("is-open", v); label.setAttribute("aria-expanded", v ? "true" : "false"); };
+      on(label, "click", function (e) {
+        setOpen(true);
+        if (e.detail === 0) { var first = form.querySelector(".booking-field"); if (first) first.focus({ preventScroll: true }); }   // au clavier : on entre dans le module
+      });
+      on(form, "pointerdown", function () { setOpen(true); });   // dès qu'on s'en sert, il reste ouvert jusqu'à un clic ailleurs, Échap ou le footer
+      on(dock, "pointerenter", function () { label.setAttribute("aria-expanded", "true"); });
+      on(dock, "pointerleave", function () { if (!dock.classList.contains("is-open")) label.setAttribute("aria-expanded", "false"); });
+      on(document, "pointerdown", function (e) {
+        if (!dock.contains(e.target) && !(e.target.closest && e.target.closest(".booking-calendar"))) setOpen(false);
+      });
+      on(document, "keydown", function (e) { if (e.key === "Escape" && dock.classList.contains("is-open")) { setOpen(false); label.focus(); } });
+      var queued = false;
+      var sync = function () {
+        queued = false;
+        var footer = document.querySelector(".site-footer");
+        var atFooter = !!footer && footer.getBoundingClientRect().top <= window.innerHeight - 40;
+        dock.classList.toggle("is-retired", atFooter);
+        dock.inert = atFooter;   // ni clic, ni Tab, ni lecteur d'écran
+        if (atFooter) setOpen(false);
+      };
+      on(window, "scroll", function () { if (!queued) { queued = true; requestAnimationFrame(sync); } }, { passive: true });
+      sync();
+    });
 
     /* --- page Journal, héros : un champ de photos autour du curseur (d'après telescope.fyi, section « No algorithms. No ads. ») ---
        Une grille de petites photos glisse en diagonale (100 px/s vers la droite et vers le haut, en boucle) ; seules celles proches du curseur
