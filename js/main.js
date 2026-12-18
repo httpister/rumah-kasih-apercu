@@ -9,6 +9,38 @@
 (function () {
   "use strict";
 
+  /* grain de film : un carreau de bruit fabriqué une fois (256 × 256, chaque pixel tiré au hasard, donc aucun raccord visible),
+     affiché à 128 px (1 grain = 1 pixel d'écran Retina) ; le CSS le déplace par pas entiers (.grain-layer, collage de l'accueil).
+     Réglable en direct dans le panneau dialkit.js (touche D) : force, contraste, taille, vitesse */
+  // adouci le 18/12 (Florian : trop visible, trop rapide, ternit les photos) : force 0,22 → 0,1, contraste 1 → 0,6, 12 → 4 images/s, fondu « soft-light » (style.css)
+  // puis remonté un peu (Florian : on ne le voyait plus) : force 0,16, contraste 0,9
+  window.RUMAH_GRAIN_DEFAULTS = { opacity: 0.16, contrast: 0.9, size: 128, fps: 4 };
+  window.RUMAH_GRAIN_PARAMS = Object.assign({}, window.RUMAH_GRAIN_DEFAULTS);
+  try { var savedGrain = JSON.parse(localStorage.getItem("rumah-grain-dialkit-v2") || "null");
+    if (savedGrain) Object.keys(window.RUMAH_GRAIN_DEFAULTS).forEach(function (k) { if (typeof savedGrain[k] === "number") window.RUMAH_GRAIN_PARAMS[k] = savedGrain[k]; });
+  } catch (e) {}
+  var grainContrast = null;
+  function applyGrain() {
+    var G = window.RUMAH_GRAIN_PARAMS, st = document.documentElement.style;
+    st.setProperty("--grain-opacity", G.opacity);
+    st.setProperty("--grain-size", Math.round(G.size) + "px");
+    st.setProperty("--grain-dur", (10 / Math.max(1, G.fps)).toFixed(3) + "s");   // 10 positions par cycle
+    if (G.contrast === grainContrast) return;
+    grainContrast = G.contrast;
+    try {
+      var gc = document.createElement("canvas"); gc.width = gc.height = 256;
+      var gx = gc.getContext("2d"), gd = gx.createImageData(256, 256), gp = gd.data;
+      for (var gi = 0; gi < gp.length; gi += 4) {
+        var gv = Math.max(0, Math.min(255, 128 + (Math.random() - 0.5) * 255 * G.contrast)) | 0;
+        gp[gi] = gp[gi + 1] = gp[gi + 2] = gv; gp[gi + 3] = 255;
+      }
+      gx.putImageData(gd, 0, 0);
+      st.setProperty("--grain", 'url("' + gc.toDataURL("image/png") + '")');
+    } catch (e) {}
+  }
+  applyGrain();
+  window.addEventListener("rumah:params", applyGrain);
+
   /* réglages des bandes de photos (modifiables en direct par le panneau dialkit.js) */
   window.RUMAH_BLOB_DEFAULTS = { sizeIn: 0.5, sizeMid: 0.85, stretch: 1, amp: 0.22, detail: 0.045, morph: 1.6, drift: 0.12, damping: 0.06, points: 7 };
   window.RUMAH_BLOB_PARAMS = Object.assign({}, window.RUMAH_BLOB_DEFAULTS);
@@ -29,6 +61,88 @@
   window.RUMAH_STRIP_PARAMS = window.RUMAH_STRIP_PARAMS || Object.assign({}, window.RUMAH_STRIP_DEFAULTS, savedStrip || {});
   document.documentElement.classList.add("js");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // prix : en roupies (la référence, data-price), montré tour à tour en roupies, dollars australiens, dollars américains, euros et yuans.
+  // Taux du jour : Banque centrale européenne, via frankfurter.dev (gratuit, sans compte), gardés 12 h dans le navigateur.
+  // Taux de secours (roupies pour 1 unité ; BCE du 17/12/2026) si le service ne répond pas.
+  var PRICE_RATES = { IDR: 1, AUD: 11881, USD: 18447, EUR: 19759, CNY: 2751 };
+  (function liveRates() {
+    var KEY = "rumah-rates-2", CURS = ["AUD", "USD", "EUR", "CNY"], saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+    if (saved && CURS.every(function (c) { return saved[c]; })) CURS.forEach(function (c) { PRICE_RATES[c] = saved[c]; });
+    if (saved && Date.now() - saved.at < 12 * 3600e3) return;
+    if (!window.fetch) return;
+    fetch("https://api.frankfurter.dev/v1/latest?base=IDR&symbols=" + CURS.join(",")).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.rates || !CURS.every(function (c) { return j.rates[c]; })) return;
+      var keep = { date: j.date, at: Date.now() };
+      CURS.forEach(function (c) { PRICE_RATES[c] = keep[c] = 1 / j.rates[c]; });
+      try { localStorage.setItem(KEY, JSON.stringify(keep)); } catch (e) {}
+      document.querySelectorAll(".price").forEach(function (el) { renderPrice(el, false); });   // le prix affiché suit tout de suite
+    }).catch(function () {});
+  })();
+  var PRICE_ORDER = ["IDR", "AUD", "USD", "EUR", "CNY"], priceIdx = 0;
+  function formatPrice(idr, cur, lang) {
+    var v = cur === "IDR" ? idr : Math.round(idr / PRICE_RATES[cur]);
+    var n = new Intl.NumberFormat(lang === "fr" ? "fr-FR" : "id-ID", { maximumFractionDigits: 0 }).format(v);   // 800.000 (800 000 en français)
+    return lang === "fr" ? n + "\u00a0" + cur : cur + "\u00a0" + n;
+  }
+  // écrit un .price (préfixe + prix dans la monnaie du moment + suffixe) lettre par lettre ; animate : les anciennes lettres montent et s'effacent
+  // une à une pendant que les nouvelles arrivent du dessous, une à une ; la largeur suit en douceur
+  var PRICE_STAGGER = 24, PRICE_DUR = 750;   // ms entre deux lettres, durée d'une lettre (CSS : .pc)
+  function priceText(el) {
+    return (el.dataset.prefix || "") + formatPrice(+el.dataset.price, PRICE_ORDER[priceIdx], document.documentElement.lang || "en") + (el.dataset.suffix || "");
+  }
+  function priceLetters(txt) {
+    var box = document.createElement("span");
+    box.className = "price-in";
+    box.dataset.txt = txt;
+    Array.from(txt).forEach(function (ch, i) {
+      var c = document.createElement("span");
+      c.className = "pc";
+      c.textContent = ch === " " ? "\u00a0" : ch;
+      c.style.setProperty("--i", i);
+      box.appendChild(c);
+    });
+    return box;
+  }
+  function renderPrice(el, animate) {
+    var txt = priceText(el), cur = el.querySelector(".price-in:not(.is-out)");
+    if (cur && cur.dataset.txt === txt) return;
+    var nu = priceLetters(txt);
+    el.setAttribute("aria-label", txt);
+    if (!animate || reduceMotion || !cur) { el.textContent = ""; el.appendChild(nu); el.style.width = ""; return; }
+    el.querySelectorAll(".price-in.is-out").forEach(function (o) { o.remove(); });
+    el.style.width = el.getBoundingClientRect().width + "px";
+    nu.classList.add("is-in");
+    el.appendChild(nu);
+    var w = nu.getBoundingClientRect().width;
+    void el.offsetWidth;
+    cur.classList.add("is-out");
+    nu.classList.remove("is-in");
+    el.style.width = w + "px";
+    var n = Math.max(txt.length, cur.dataset.txt.length);
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { cur.remove(); el.style.width = ""; }, PRICE_DUR + n * PRICE_STAGGER + 50);
+  }
+  // défilement des monnaies : toutes les 4,2 s ; restartPrices() repart des roupies (changement de dates)
+  var priceTimer = 0;
+  function tickPrices() {
+    priceIdx = (priceIdx + 1) % PRICE_ORDER.length;
+    document.querySelectorAll(".price").forEach(function (el) { renderPrice(el, true); });
+  }
+  // le défilement ne tourne que pendant qu'un prix est à l'écran ; à chaque arrivée sur un prix, il repart des roupies
+  var pricesSeen = 0;
+  function holdPrices() {
+    if (!priceTimer && priceIdx === 0) return;
+    clearInterval(priceTimer); priceTimer = 0;
+    if (priceIdx !== 0) { priceIdx = 0; document.querySelectorAll(".price").forEach(function (el) { renderPrice(el, true); }); }
+  }
+  function restartPrices() {
+    clearInterval(priceTimer);
+    priceIdx = 0;
+    if (pricesSeen) priceTimer = setInterval(tickPrices, 4200);
+  }
+
 
   // ce que la page en cours a mis en place (écouteurs, minuteries…), défait avant d'afficher la suivante
   var cleanups = [];
@@ -67,7 +181,7 @@
      la page garde son scroll natif (sticky, parallaxe et bandes continuent de marcher) ;
      la molette et le trackpad sont lissés : la page rejoint sa cible petit à petit.
      Pas sur écran tactile ni si l'on a demandé moins d'animations. Réglages : panneau dialkit.js */
-  window.RUMAH_SCROLL_DEFAULTS = { lerp: 0.1, wheel: 1 };
+  window.RUMAH_SCROLL_DEFAULTS = { lerp: 0.06, wheel: 1.15 };   // réglés au dialkit le 18/12 (avant : 0.15 et 1.45)
   try { var savedScroll = JSON.parse(localStorage.getItem("rumah-scroll-dialkit") || "null"); } catch (e) { savedScroll = null; }
   window.RUMAH_SCROLL_PARAMS = Object.assign({}, window.RUMAH_SCROLL_DEFAULTS, savedScroll || {});
   var smooth = (function () {
@@ -112,6 +226,7 @@
       if (!dy || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;                    // défilement horizontal : natif
       if (scrollableParent(e.target, dy)) return;
       e.preventDefault();
+      if (root.classList.contains("is-map-immersive")) return;   // carte en plein écran : la page ne bouge pas (seule la colonne défile)
       if (!raf) current = window.scrollY;
       target = clamp(target + dy * SP.wheel);
       start();
@@ -127,8 +242,8 @@
 
   /* =================== LECTEUR VIDÉO PLEIN ÉCRAN =================== */
   /* la carte vidéo (bouton [data-player-src]) ouvre un layer plein écran, d'après le lecteur d'ashfall.studio :
-     mouvement, tailles et commandes dans style.css (.player) ; ici, l'ouverture, les commandes et le carré « × »
-     qui suit la souris. Le layer reste en place d'une page à l'autre, comme la carte. */
+     mouvement, tailles et commandes dans style.css (.player) ; ici, l'ouverture, les commandes et la croix
+     en haut à droite. Le layer reste en place d'une page à l'autre, comme la carte. */
   (function () {
     var root = document.documentElement;
     var LABELS = {
@@ -143,9 +258,11 @@
     player.setAttribute("aria-modal", "true");
     player.tabIndex = -1;   // reçoit le focus à l'ouverture, le temps que les commandes apparaissent
     player.innerHTML =
-      '<button type="button" class="player-close" aria-label="' + T.close + '"></button>' +
+      '<button type="button" class="player-close" tabindex="-1" aria-hidden="true"></button>' +   // toute la zone hors vidéo : un clic ferme
+      '<button type="button" class="player-x" aria-label="' + T.close + '"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9"/></svg></button>' +
       '<div class="player-body">' +
-        '<div class="player-frame"><video class="player-video" playsinline preload="none"></video></div>' +
+        '<div class="player-frame"><video class="player-video" playsinline preload="metadata"></video>' +
+          '<button type="button" class="player-start">' + T.play + '</button></div>' +   // la vidéo ne part qu'avec ce bouton
         '<div class="player-ui">' +
           '<button type="button" class="player-play" aria-label="' + T.play + '">' +
             '<svg class="icon-play" viewBox="0 0 6 7" aria-hidden="true"><path d="M0 0l6 3.5L0 7z"/></svg>' +
@@ -159,16 +276,12 @@
             '<svg class="icon-muted" viewBox="0 0 15 12" aria-hidden="true"><path d="M0 10.5h1.5V12H0zM4.5 10.5h1.5V12H4.5zM9 10.5h1.5V12H9zM13.5 10.5H15V12h-1.5z"/></svg></button>' +
         '</div>' +
       '</div>';
-    var cursor = document.createElement("div");
-    cursor.className = "player-cursor";
-    cursor.setAttribute("aria-hidden", "true");
-    cursor.innerHTML = '<svg viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9"/></svg>';
     document.body.appendChild(player);
-    document.body.appendChild(cursor);
 
     var video = player.querySelector(".player-video");
     var closeBtn = player.querySelector(".player-close");
     var playBtn = player.querySelector(".player-play");
+    var startBtn = player.querySelector(".player-start");
     var seek = player.querySelector(".player-seek");
     var fill = player.querySelector(".player-progress-fill");
     var fullBtn = player.querySelector(".player-fullscreen");
@@ -176,8 +289,10 @@
     var opener = null, closing = false, progressRaf = null;
 
     function isOpen() { return player.classList.contains("is-open"); }
+    // durées du lecteur (tokens.css, réglables au dialkit), en millisecondes
+    function cssMs(name) { var v = getComputedStyle(root).getPropertyValue(name).trim(); return /ms$/.test(v) ? parseFloat(v) : (parseFloat(v) || 0) * 1000; }
     // quand les commandes apparaissent, le focus passe du layer au bouton lecture
-    function focusPlay() { if (isOpen() && !closing && document.activeElement === player) playBtn.focus({ preventScroll: true }); }
+    function focusPlay() { if (isOpen() && !closing && document.activeElement === player) (player.classList.contains("is-started") ? playBtn : startBtn).focus({ preventScroll: true }); }
     player.querySelector(".player-ui").addEventListener("transitionend", function (e) { if (e.propertyName === "visibility") focusPlay(); });
     function showProgress() {
       var d = video.duration || 0, t = video.currentTime || 0;
@@ -200,26 +315,26 @@
       var base = card.getAttribute("data-player-src");
       if (video.getAttribute("data-src") !== base) {
         video.setAttribute("data-src", base);
-        video.innerHTML = '<source src="' + base + '.webm" type="video/webm"><source src="' + base + '.mp4" type="video/mp4">';
+        video.innerHTML = /\.mp4$/.test(base) ? '<source src="' + base + '" type="video/mp4">'   // un seul fichier (le film en HD)
+          : '<source src="' + base + '.webm" type="video/webm"><source src="' + base + '.mp4" type="video/mp4">';
         video.load();
       } else {
         video.currentTime = 0;
       }
       var title = card.querySelector(".video-card-title");
-      player.setAttribute("aria-label", title ? title.firstChild.textContent.trim() : "Video");
+      player.setAttribute("aria-label", title ? title.firstChild.textContent.trim() : (card.getAttribute("data-player-title") || "Video"));
       smooth.stop();
       root.classList.add("player-lock");
       player.classList.add("is-open");
       player.focus({ preventScroll: true });
-      if (reduceMotion) focusPlay(); else setTimeout(focusPlay, 1500);   // d'ordinaire, focusPlay vient de transitionend (plus bas)
-      video.muted = false; syncSound();
-      play();
+      if (reduceMotion) focusPlay(); else setTimeout(focusPlay, cssMs("--delay-player-ui") + 700);   // d'ordinaire, focusPlay vient de transitionend (plus bas)
+      player.classList.remove("is-started");
+      video.muted = false; syncSound();   // pas de lecture : elle part avec le bouton Play au centre
     }
     function close() {
       if (!isOpen() || closing) return;
       closing = true;
       player.classList.add("is-closing");
-      cursor.classList.remove("is-on");
       video.pause();
       if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
       var finished = false;
@@ -234,34 +349,31 @@
       player.addEventListener("transitionend", function end(e) {
         if (e.target === player && e.propertyName === "transform") { player.removeEventListener("transitionend", end); done(); }
       });
-      setTimeout(done, 1200);   // filet si transitionend ne vient pas
+      setTimeout(done, cssMs("--delay-player-close") + cssMs("--duration-player-out") + 300);   // filet si transitionend ne vient pas
     }
 
     document.addEventListener("click", function (e) {
       var card = e.target.closest && e.target.closest("[data-player-src]");
       if (!card) return;
       e.preventDefault();
-      tx = cx = e.clientX; ty = cy = e.clientY; placeCursor();
       open(card);
-      cursor.classList.toggle("is-on", fine && !!e.clientX);
     });
     closeBtn.addEventListener("click", close);
-    video.addEventListener("click", function () { if (video.paused) play(); else video.pause(); });
+    player.querySelector(".player-x").addEventListener("click", close);
+    video.addEventListener("click", function () { if (video.paused) play(); else video.pause(); });   // un clic n'importe où sur la vidéo la lance aussi
+    startBtn.addEventListener("click", function () { play(); playBtn.focus({ preventScroll: true }); });
     playBtn.addEventListener("click", function () { if (video.paused) play(); else video.pause(); });
     video.addEventListener("play", function () {
-      player.classList.add("is-playing"); playBtn.setAttribute("aria-label", T.pause);
+      player.classList.add("is-playing", "is-started"); playBtn.setAttribute("aria-label", T.pause);
       if (!progressRaf) progressRaf = requestAnimationFrame(loop);
     });
     video.addEventListener("pause", function () { player.classList.remove("is-playing"); playBtn.setAttribute("aria-label", T.play); showProgress(); });
-    video.addEventListener("ended", function () { player.classList.remove("is-playing"); playBtn.setAttribute("aria-label", T.play); });
+    video.addEventListener("ended", function () { player.classList.remove("is-playing", "is-started"); playBtn.setAttribute("aria-label", T.play); });
     video.addEventListener("loadedmetadata", showProgress);
     video.addEventListener("timeupdate", function () { if (video.paused) showProgress(); });
     seek.addEventListener("input", function () { video.currentTime = parseFloat(seek.value) || 0; fill.style.setProperty("--progress", video.duration ? video.currentTime / video.duration : 0); });
     soundBtn.addEventListener("click", function () { video.muted = !video.muted; syncSound(); });
-    fullBtn.addEventListener("click", function () {
-      if (video.requestFullscreen) video.requestFullscreen().catch(function () {});
-      else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();   // iPhone
-    });
+    fullBtn.addEventListener("click", function () { toggleFull(player.querySelector(".player-body"), video); });
 
     // le layer garde la molette et le doigt : la page derrière ne défile pas
     player.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });
@@ -271,31 +383,67 @@
       if (e.key === "Escape") { e.preventDefault(); close(); return; }
       if (e.key === " " && e.target === video) { e.preventDefault(); playBtn.click(); }
       if (e.key !== "Tab") return;   // le clavier reste dans le lecteur
-      var items = [playBtn, seek, fullBtn, soundBtn, closeBtn];
+      var items = [playBtn, seek, fullBtn, soundBtn, player.querySelector(".player-x")];
+      if (!player.classList.contains("is-started")) items.unshift(startBtn);
       var i = items.indexOf(document.activeElement);
       var next = e.shiftKey ? (i <= 0 ? items.length - 1 : i - 1) : (i === -1 || i === items.length - 1 ? 0 : i + 1);
       e.preventDefault(); items[next].focus();
     });
 
-    // carré « × » : suit la souris avec un léger retard, visible seulement hors de la vidéo et des commandes
-    var fine = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    var tx = 0, ty = 0, cx = 0, cy = 0, cursorRaf = null;
-    function placeCursor() { cursor.style.transform = "translate3d(" + cx + "px," + cy + "px,0)"; }
-    function follow() {
-      cursorRaf = null;
-      cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2;
-      if (Math.abs(tx - cx) < 0.3 && Math.abs(ty - cy) < 0.3) { cx = tx; cy = ty; }
-      placeCursor();
-      if (cx !== tx || cy !== ty) cursorRaf = requestAnimationFrame(follow);
+
+    /* plein écran des lecteurs (18/12) : on met en plein écran le lecteur entier (vidéo + nos commandes), pas la vidéo seule,
+       pour garder nos commandes au lieu de celles du navigateur ; un 2e clic en sort. iPhone : seule la vidéo peut passer en plein écran */
+    function toggleFull(box, v) {
+      if (document.fullscreenElement === box) { document.exitFullscreen().catch(function () {}); return; }
+      if (box.requestFullscreen) box.requestFullscreen().catch(function () {});
+      else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+      else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
     }
-    if (fine) {
-      player.addEventListener("pointermove", function (e) {
-        tx = e.clientX; ty = e.clientY;
-        cursor.classList.toggle("is-on", e.target === closeBtn && !closing);
-        if (!cursorRaf) cursorRaf = requestAnimationFrame(follow);
-      });
-      player.addEventListener("pointerleave", function () { cursor.classList.remove("is-on"); });
+
+    /* lecteur intégré ([data-inline-player], page Villas) : mêmes commandes que le layer, mais dans la page.
+       Écoute sur le document : marche aussi après un changement de page sans rechargement */
+    function inlineBox(el) { return el && el.closest ? el.closest("[data-inline-player]") : null; }
+    function inlineSync(box) {
+      var v = box.querySelector("video"), s = box.querySelector(".player-seek"), d = v.duration || 0, t = v.currentTime || 0;
+      box.querySelector(".player-progress-fill").style.setProperty("--progress", d ? t / d : 0);
+      if (d && document.activeElement !== s) { s.max = d; s.value = t; }
     }
+    function inlineTick(box) { inlineSync(box); if (!box.querySelector("video").paused) requestAnimationFrame(function () { inlineTick(box); }); }
+    document.addEventListener("click", function (e) {
+      var box = inlineBox(e.target);
+      if (!box) return;
+      var v = box.querySelector("video");
+      if (e.target === v || e.target.closest(".villa-film-start, .player-play")) {
+        if (v.paused) { box.classList.add("is-started"); v.play().catch(function () {}); } else v.pause();
+      } else if (e.target.closest(".player-fullscreen")) {
+        toggleFull(box, v);
+      } else if (e.target.closest(".player-sound")) {
+        v.muted = !v.muted;
+      }
+    });
+    document.addEventListener("input", function (e) {
+      var box = inlineBox(e.target);
+      if (!box || !e.target.classList.contains("player-seek")) return;
+      box.querySelector("video").currentTime = parseFloat(e.target.value) || 0;
+      inlineSync(box);
+    });
+    ["play", "pause", "ended", "loadedmetadata", "timeupdate", "volumechange"].forEach(function (type) {
+      document.addEventListener(type, function (e) {   // ces événements ne remontent pas : écoute en capture
+        var box = inlineBox(e.target), v = e.target;
+        if (!box || v.tagName !== "VIDEO") return;
+        box.classList.toggle("is-playing", !v.paused);
+        box.classList.toggle("is-muted", v.muted);
+        // en lecture : la ligne du lecteur est visible ; en pause (ou à la fin), elle s'efface et le bouton « Play » revient sur l'image arrêtée (18/12)
+        if (type === "play") box.classList.add("is-started");
+        if (type === "pause" || type === "ended") {
+          box.classList.remove("is-started");
+          if (box.querySelector(".player-ui").contains(document.activeElement)) box.querySelector(".villa-film-start").focus({ preventScroll: true });   // le focus ne reste pas sur un bouton caché
+        }
+        box.querySelector(".player-play").setAttribute("aria-label", v.paused ? T.play : T.pause);
+        box.querySelector(".player-sound").setAttribute("aria-label", v.muted ? T.unmute : T.mute);
+        if (type === "play") inlineTick(box); else inlineSync(box);
+      }, true);
+    });
   })();
 
   /* --- ancres dans la page (catégories de la FAQ…) : on y glisse --- */
@@ -319,7 +467,8 @@
       queued = false;
       var footer = document.querySelector(".site-footer");   // change à chaque page : on le cherche à chaque fois
       var atFooter = footer && footer.getBoundingClientRect().top <= window.innerHeight / 2;
-      bar.classList.toggle("is-hidden", window.scrollY > 40 && !atFooter);
+      var mapPage = document.body.classList.contains("page-map");   // page Carte (18/12) : la barre ne paraît qu'au footer (en haut, la carte prend la place)
+      bar.classList.toggle("is-hidden", mapPage ? !atFooter : window.scrollY > 40 && !atFooter);
     };
     var queue = function () { if (!queued) { queued = true; requestAnimationFrame(sync); } };
     window.addEventListener("scroll", queue, { passive: true });
@@ -327,13 +476,35 @@
     sync();
   });
 
-  /* --- carte vidéo (accueil, Villa) : elle s'efface quand le footer arrive à sa hauteur, et revient quand on remonte --- */
+  /* --- menu et « Book now » : ils se retirent vers le haut quand on arrive au footer (même seuil que la barre du bas qui revient :
+         le haut du footer passe la moitié de l'écran), et reviennent quand on remonte --- */
+  (function () {
+    var tops = document.querySelectorAll(".site-nav, .nav-book");
+    if (!tops.length) return;
+    var queued = false;
+    var sync = function () {
+      queued = false;
+      var footer = document.querySelector(".site-footer");   // change à chaque page : on le cherche à chaque fois
+      var atFooter = !!footer && footer.getBoundingClientRect().top <= window.innerHeight / 2;
+      Array.prototype.forEach.call(tops, function (el) { el.classList.toggle("is-retired", atFooter); });
+    };
+    var queue = function () { if (!queued) { queued = true; requestAnimationFrame(sync); } };
+    window.addEventListener("scroll", queue, { passive: true });
+    window.addEventListener("resize", queue);
+    sync();
+  })();
+
+  /* --- carte vidéo (accueil, Villa) : elle s'efface quand le footer arrive à sa hauteur (ou, page Villas, le film intégré), et revient quand on remonte --- */
   document.querySelectorAll(".video-card").forEach(function (card) {
     var queued = false;
     var sync = function () {
       queued = false;
       var footer = document.querySelector(".site-footer");   // change à chaque page : on le cherche à chaque fois
-      card.classList.toggle("is-away", !!footer && footer.getBoundingClientRect().top <= card.getBoundingClientRect().bottom);   // le haut du footer atteint la carte
+      var c = card.getBoundingClientRect();
+      var film = document.querySelector("[data-inline-player]");   // page Villas : le film intégré passe derrière la carte (même film) : elle s'efface
+      var f = film ? film.getBoundingClientRect() : null;
+      card.classList.toggle("is-away", (!!footer && footer.getBoundingClientRect().top <= c.bottom)   // le haut du footer atteint la carte
+        || (!!f && f.top < c.bottom && f.bottom > c.top));
     };
     var queue = function () { if (!queued) { queued = true; requestAnimationFrame(sync); } };
     window.addEventListener("scroll", queue, { passive: true });
@@ -350,8 +521,10 @@
     nav.insertBefore(ind, nav.firstChild);
     nav.classList.add("has-indicator");
     var current = nav.querySelector('a[aria-current="page"]');
+    // effet au survol (dialkit : data-nav-hover sur <html>) : la pastille ne suit la souris que pour « pastille » et « discrete »
+    function pillHover() { var m = document.documentElement.getAttribute("data-nav-hover"); return !m || m === "pastille" || m === "discrete"; }   // sans attribut : « pastille », l'effet retenu
     function moveTo(link) {
-      if (!link) { ind.style.opacity = "0"; return; }
+      if (!link || !link.offsetWidth) { ind.style.opacity = "0"; return; }   // aussi « Book now » du menu, caché sur ordinateur (il a son propre fond)
       ind.style.left = link.offsetLeft + "px";
       ind.style.width = link.offsetWidth + "px";
       ind.style.opacity = "1";
@@ -364,8 +537,8 @@
       ind.style.transition = t;
     }
     nav.querySelectorAll("a").forEach(function (a) {
-      a.addEventListener("mouseenter", function () { moveTo(a); });
-      a.addEventListener("focus", function () { moveTo(a); });
+      a.addEventListener("mouseenter", function () { if (pillHover()) moveTo(a); });
+      a.addEventListener("focus", function () { if (pillHover()) moveTo(a); });
     });
     nav.addEventListener("mouseleave", function () { moveTo(current); });
     nav.addEventListener("focusout", function () { moveTo(current); });
@@ -444,6 +617,582 @@
       var t;
       afterIntro(function () { t = setTimeout(function () { title.classList.add("is-in"); }, 300); });
       cleanups.push(function () { clearTimeout(t); });
+    });
+
+    /* --- prix qui défile : roupies → dollars australiens → euros, lettre par lettre, sur tous les .price de la page.
+       Une ligne [data-price-line] (« From IDR 800.000 per day. ») est animée en entier : son texte passe dans le .price (préfixe, suffixe) --- */
+    if (document.querySelector(".price")) {
+      document.querySelectorAll("[data-price-line]").forEach(function (line) {
+        var pe = line.querySelector(".price"), before = "", after = "", seen = false;
+        Array.prototype.slice.call(line.childNodes).forEach(function (n) { if (n === pe) seen = true; else if (seen) after += n.textContent; else before += n.textContent; });
+        pe.dataset.prefix = before; pe.dataset.suffix = after;
+        line.textContent = ""; line.appendChild(pe);
+      });
+      priceIdx = 0; pricesSeen = 0;
+      document.querySelectorAll(".price").forEach(function (el) { renderPrice(el, false); });
+      if ("IntersectionObserver" in window) {
+        var shown = new Set();
+        var priceObs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (e) { if (e.isIntersecting) shown.add(e.target); else shown.delete(e.target); });
+          var was = pricesSeen; pricesSeen = shown.size;
+          if (pricesSeen && !was) {   // on arrive sur un prix : il est en roupies, puis les monnaies défilent
+            restartPrices();
+            document.querySelectorAll(".price").forEach(function (el) { renderPrice(el, false); });
+          } else if (!pricesSeen && was) clearInterval(priceTimer);
+        }, { threshold: 1 });
+        document.querySelectorAll(".price").forEach(function (el) { priceObs.observe(el); });
+        cleanups.push(function () { priceObs.disconnect(); });
+      } else { pricesSeen = 1; restartPrices(); }
+      cleanups.push(function () { clearInterval(priceTimer); pricesSeen = 0; });
+    }
+
+    /* --- module de réservation (page Villas et pages des maisons) : calendrier façon Airbnb (arrivée puis départ), 1 ou 2 adultes.
+       Pas de moteur de réservation : le bouton ouvre WhatsApp (action du formulaire) avec la demande déjà écrite --- */
+    document.querySelectorAll("[data-booking]").forEach(function (form) {
+      var lang = document.documentElement.lang || "en";
+      var locale = ({ fr: "fr-FR", id: "id-ID" })[lang] || "en-GB";
+      var W = ({
+        fr: { add: "Choisir une date", pick: "Choisissez vos dates", night: ["nuit", "nuits"], adult: ["adulte", "adultes"],
+              missing: "Choisissez d'abord vos dates d'arrivée et de départ.",
+              msg: ["Bonjour, avez-vous des disponibilités à Rumah Kasih ?", "Arrivée", "Départ", "Voyageurs", "Code promo"], villa: "Villa", sep: " : " },
+        id: { add: "Pilih tanggal", pick: "Pilih tanggal Anda", night: ["malam", "malam"], adult: ["dewasa", "dewasa"],
+              missing: "Pilih dulu tanggal check-in dan check-out Anda.",
+              msg: ["Halo, apakah Rumah Kasih tersedia?", "Check-in", "Check-out", "Tamu", "Kode promo"], villa: "Vila", sep: ": " }
+      })[lang] || { add: "Add a date", pick: "Select your dates", night: ["night", "nights"], adult: ["adult", "adults"],
+              missing: "Choose your check-in and check-out dates first.",
+              msg: ["Hello, is Rumah Kasih available?", "Check-in", "Check-out", "Guests", "Promo code"], villa: "Villa", sep: ": " };
+      var firstDay = lang === "en" ? 0 : 1;   // la semaine commence le dimanche en anglais, le lundi en français et en indonésien
+      var status = form.parentNode.querySelector("[data-booking-status]");
+      var cal = form.querySelector(".booking-calendar"), months = cal.querySelector("[data-booking-months]");
+      var openers = Array.prototype.slice.call(form.querySelectorAll("[data-booking-open]"));
+      var prev = cal.querySelector('[data-booking-month="-1"]'), next = cal.querySelector('[data-booking-month="1"]');
+      var t0 = new Date(), today = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate());
+      var start = null, end = null, hover = null, step = "in";
+      var view = new Date(today.getFullYear(), today.getMonth(), 1);
+      function day(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+      function same(a, b) { return a && b && a.getTime() === b.getTime(); }
+      function iso(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+      function nice(d) { return d.toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short", year: "numeric" }); }
+      function short(d) { return d.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" }); }   // dans les cases, sans le jour de la semaine
+      function nights() { return Math.round((end - start) / 864e5); }
+      function guests() { var n = +form.elements.guests.value; return n + " " + W.adult[n > 1 ? 1 : 0]; }
+      function paint() {
+        [["in", start], ["out", end]].forEach(function (x) {
+          var show = form.querySelector('[data-booking-show="' + x[0] + '"]');
+          show.textContent = x[1] ? short(x[1]) : W.add;
+          show.classList.toggle("is-empty", !x[1]);
+          if (x[1]) show.closest(".booking-field").classList.remove("is-missing");
+        });
+        form.elements.checkin.value = start ? iso(start) : "";
+        form.elements.checkout.value = end ? iso(end) : "";
+        cal.querySelector("[data-booking-nights]").textContent = start && end
+          ? nights() + " " + W.night[nights() > 1 ? 1 : 0] + " · " + start.toLocaleDateString(locale, { day: "numeric", month: "short" }) + " – " + end.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
+          : W.pick;
+        openers.forEach(function (b) { b.setAttribute("aria-expanded", !cal.hidden && b.dataset.bookingOpen === step ? "true" : "false"); });
+        totalLine();
+      }
+      // la mention du prix sous le module (accueil, Villas) : « From IDR 800.000 per day. » devient le total du séjour
+      // (prix par nuit × nombre de nuits, « IDR 3.200.000 for 4 nights. ») ; à chaque changement de dates, la phrase repart des roupies
+      var wrap = form.closest(".booking-wrap"), next = wrap && wrap.nextElementSibling;
+      var linePrice = next && next.querySelector("[data-price-line] .price");
+      var base = linePrice ? { price: linePrice.dataset.price, prefix: linePrice.dataset.prefix || "", suffix: linePrice.dataset.suffix || "" } : null;
+      var TOTAL = ({ fr: " pour {n}.", id: " untuk {n}." })[lang] || " for {n}.";
+      var shownTotal = "";
+      function totalLine() {
+        if (!linePrice) return;
+        var n = start && end ? nights() : 0, two = +form.elements.guests.value > 1;
+        var perNight = Math.round(+base.price * (two ? 1.1 : 1));   // 2 adultes : 10 % de plus
+        var key = (n ? iso(start) + iso(end) : "") + (two ? "+2" : "");
+        if (key === shownTotal) return;
+        shownTotal = key;
+        if (n) { linePrice.dataset.price = perNight * n; linePrice.dataset.prefix = ""; linePrice.dataset.suffix = TOTAL.replace("{n}", n + " " + W.night[n > 1 ? 1 : 0]); }
+        else { linePrice.dataset.price = perNight; linePrice.dataset.prefix = base.prefix; linePrice.dataset.suffix = base.suffix; }
+        restartPrices();
+        document.querySelectorAll(".price").forEach(function (el) { renderPrice(el, true); });
+      }
+      function month(first) {
+        var box = document.createElement("div");
+        var name = document.createElement("p");
+        name.className = "booking-month-name";
+        name.textContent = first.toLocaleDateString(locale, { month: "long", year: "numeric" });
+        box.appendChild(name);
+        var grid = document.createElement("div");
+        grid.className = "booking-grid";
+        grid.setAttribute("role", "grid");
+        for (var k = 0; k < 7; k++) {   // initiales des jours (le 4 janvier 1970 est un dimanche)
+          var dow = document.createElement("span");
+          dow.className = "booking-dow";
+          dow.setAttribute("aria-hidden", "true");
+          dow.textContent = new Date(1970, 0, 4 + firstDay + k).toLocaleDateString(locale, { weekday: "short" }).replace(".", "").slice(0, 2);
+          grid.appendChild(dow);
+        }
+        var lead = (first.getDay() - firstDay + 7) % 7;
+        for (var e = 0; e < lead; e++) grid.appendChild(document.createElement("span"));
+        var last = hover && step === "out" && start && !end && hover > start ? hover : end;
+        for (var d = new Date(first); d.getMonth() === first.getMonth(); d.setDate(d.getDate() + 1)) {
+          var cell = document.createElement("span"), b = document.createElement("button"), cur = day(d);
+          cell.className = "booking-day";
+          if (same(cur, today)) cell.classList.add("is-today");
+          if (same(cur, start)) cell.classList.add("is-start");
+          if (same(cur, last)) cell.classList.add("is-end");
+          if (start && last && cur > start && cur < last) cell.classList.add("is-range");
+          b.type = "button";
+          b.textContent = cur.getDate();
+          b.dataset.day = iso(cur);
+          b.setAttribute("aria-label", cur.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
+          if (same(cur, start) || same(cur, end)) b.setAttribute("aria-pressed", "true");
+          b.disabled = cur < today || (step === "out" && start && !end && same(cur, start));
+          cell.appendChild(b);
+          grid.appendChild(cell);
+        }
+        box.appendChild(grid);
+        return box;
+      }
+      function render(focusIso) {
+        months.textContent = "";
+        months.appendChild(month(view));
+        months.appendChild(month(new Date(view.getFullYear(), view.getMonth() + 1, 1)));
+        prev.disabled = view <= new Date(today.getFullYear(), today.getMonth(), 1);
+        paint();
+        if (focusIso) { var f = months.querySelector('[data-day="' + focusIso + '"]'); if (f && !f.disabled) f.focus(); }
+      }
+      function open(which) {
+        step = which;
+        var target = (which === "out" && (end || start)) || start;
+        if (target) view = new Date(target.getFullYear(), target.getMonth() - (which === "out" && end && !matchMedia("(max-width: 810px)").matches ? 1 : 0), 1);
+        if (view < new Date(today.getFullYear(), today.getMonth(), 1)) view = new Date(today.getFullYear(), today.getMonth(), 1);
+        cal.hidden = false;
+        document.body.classList.add("is-calendar-open");   // la petite vidéo fixée en bas s'efface pendant ce temps (style.css)
+        render();
+      }
+      function close(back) {
+        cal.hidden = true;
+        document.body.classList.remove("is-calendar-open");
+        hover = null;
+        paint();
+        if (back) (openers.filter(function (b) { return b.dataset.bookingOpen === step; })[0] || openers[0]).focus();
+      }
+      openers.forEach(function (b) {
+        on(b, "click", function () {
+          if (!cal.hidden && step === b.dataset.bookingOpen) close(false);
+          else open(b.dataset.bookingOpen === "out" && !start ? "in" : b.dataset.bookingOpen);
+        });
+      });
+      on(prev, "click", function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); render(); });
+      on(next, "click", function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); render(); });
+      on(months, "click", function (e) {
+        var b = e.target.closest("button[data-day]");
+        if (!b || b.disabled) return;
+        var p = b.dataset.day.split("-"), d = new Date(+p[0], p[1] - 1, +p[2]);
+        // comme sur Airbnb : la première date est l'arrivée, la suivante le départ ; une date avant l'arrivée recommence
+        if (step === "in" && end && d < end) { start = d; render(); close(true); }   // on change l'arrivée, le départ reste
+        else if (step === "in" || !start || d <= start || end) { start = d; end = null; step = "out"; render(b.dataset.day); }
+        else { end = d; hover = null; render(); close(true); }
+      });
+      on(months, "pointerover", function (e) {
+        var b = e.target.closest("button[data-day]");
+        if (step !== "out" || !start || end || !b) return;
+        var p = b.dataset.day.split("-"), d = new Date(+p[0], p[1] - 1, +p[2]);
+        if (!same(d, hover)) { hover = d; months.querySelectorAll(".booking-day").forEach(function (cell) {
+          var bd = cell.firstChild.dataset.day; cell.classList.toggle("is-end", bd === iso(hover) && hover > start);
+          cell.classList.toggle("is-range", hover > start && bd > iso(start) && bd < iso(hover));
+        }); }
+      });
+      on(months, "keydown", function (e) {   // flèches : jour par jour, semaine par semaine
+        var b = e.target.closest("button[data-day]");
+        var move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+        if (!b || !move) return;
+        e.preventDefault();
+        var p = b.dataset.day.split("-"), d = new Date(+p[0], p[1] - 1, +p[2] + move);
+        if (d < today) return;
+        var lastShown = new Date(view.getFullYear(), view.getMonth() + 2, 0);
+        if (d > lastShown || d < view) view = new Date(d.getFullYear(), d.getMonth() - (d > lastShown ? 1 : 0), 1);
+        render(iso(d));
+      });
+      on(cal.querySelector("[data-booking-clear]"), "click", function () { start = end = hover = null; step = "in"; render(); });
+      on(cal.querySelector("[data-booking-close]"), "click", function () { close(true); });
+      on(document, "pointerdown", function (e) { if (!cal.hidden && !e.target.closest(".booking-dates")) close(false); });
+      on(form, "keydown", function (e) { if (e.key === "Escape" && !cal.hidden) close(true); });
+      // voyageurs : menu déroulant (1 ou 2 adultes), au clavier avec les flèches, Entrée et Échap
+      var gToggle = form.querySelector(".booking-guests-toggle"), gMenu = form.querySelector(".booking-menu");
+      var gOptions = Array.prototype.slice.call(gMenu.querySelectorAll("[role=option]"));
+      function menu(openIt, focusIt) {
+        gMenu.hidden = !openIt;
+        gToggle.setAttribute("aria-expanded", openIt ? "true" : "false");
+        if (openIt) { if (!cal.hidden) close(false); (gMenu.querySelector('[aria-selected="true"]') || gOptions[0]).focus(); }
+        else if (focusIt) gToggle.focus();
+      }
+      function choose(li) {
+        form.elements.guests.value = li.dataset.value;
+        gOptions.forEach(function (o) { o.setAttribute("aria-selected", o === li ? "true" : "false"); });
+        form.querySelector('[data-booking-show="guests"]').innerHTML = li.innerHTML;   // « 2 adults +10% » : le supplément reste visible dans la case
+        menu(false, true);
+        totalLine();   // 2 adultes : +10 % sur le prix
+      }
+      on(gToggle, "click", function () { menu(gMenu.hidden); });
+      // dès qu'on touche au module (dates, voyageurs), le prix arrête de défiler et revient aux roupies ;
+      // il ne repart qu'au changement de dates ou de voyageurs (totalLine)
+      on(form, "pointerdown", function () { holdPrices(); });
+      on(form, "focusin", function () { holdPrices(); });
+      on(gToggle, "keydown", function (e) { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); menu(true); } });
+      gOptions.forEach(function (li, k) {
+        on(li, "click", function () { choose(li); });
+        on(li, "keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(li); }
+          else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); gOptions[(k + (e.key === "ArrowDown" ? 1 : -1) + gOptions.length) % gOptions.length].focus(); }
+          else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); menu(false, true); }
+          else if (e.key === "Tab") menu(false);
+        });
+      });
+      on(document, "pointerdown", function (e) { if (!gMenu.hidden && !e.target.closest(".booking-guests")) menu(false); });
+      openers.forEach(function (b) { on(b, "click", function () { if (!gMenu.hidden) menu(false); }); });
+
+      // envoi : les dates sont demandées, puis WhatsApp s'ouvre avec la demande
+      on(form, "submit", function (e) {
+        e.preventDefault();
+        if (!start || !end) {
+          openers.forEach(function (b) { if (!(b.dataset.bookingOpen === "in" ? start : end)) b.classList.add("is-missing"); });
+          status.textContent = W.missing;
+          open(start ? "out" : "in");
+          return;
+        }
+        // pages des maisons (data-booking-house) : une ligne « Villa : Rumah … » dit laquelle ; pages générales : pas de villa, l'équipe choisit (18/12)
+        var house = form.getAttribute("data-booking-house");
+        var lines = [W.msg[0]].concat(house ? [W.villa + W.sep + house] : [], [W.msg[1] + W.sep + nice(start), W.msg[2] + W.sep + nice(end), W.msg[3] + W.sep + guests()]);
+        // WhatsApp s'ouvre avec la demande déjà écrite : il ne reste qu'à l'envoyer
+        status.textContent = "";
+        window.open(form.action + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+      });
+      paint();
+    });
+
+    /* --- carte interactive de la page Villas (façon samara.com/homes) : MapLibre, gratuit et sans compte,
+       fonds OpenFreeMap (données OpenStreetMap) + relief (tuiles d'altitude publiques). Chargée quand on approche.
+       Les noms du fond de carte sont masqués : ceux qu'on voit sont les pastilles et les noms en Futura de la page. --- */
+    document.querySelectorAll("[data-map]").forEach(function (frame) {
+      var lang = document.documentElement.lang || "en";
+      var kmWords = ({ fr: "km de Rumah Kasih", id: "km dari Rumah Kasih" })[lang] || "km from Rumah Kasih";
+      var scooterWords = ({ fr: "min en scooter", id: "menit naik motor" })[lang] || "min by scooter";
+      // temps en scooter : estimation (pas de calcul d'itinéraire) : route ≈ 1,4 × la distance à vol d'oiseau, 28 km/h de moyenne sur le Bukit ;
+      // data-scooter="12" sur une pastille remplace l'estimation par une durée connue
+      function scooterMinutes(li, km) { var known = parseFloat(li.dataset.scooter); return known || Math.max(3, Math.round(km * 1.4 / 28 * 60)); }
+      var num = new Intl.NumberFormat(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+      var home = [parseFloat(frame.dataset.lng), parseFloat(frame.dataset.lat)];
+      var START = [[115.055, -8.865], [115.30, -8.49]];   // vue de départ : le sud de Bali, de Uluwatu à Ubud
+      var map = null, started = false;
+      // trajets par la route depuis Rumah Kasih, calculés une fois (OSRM, 18/12) : js/map-routes.json, clé = "data-lng,data-lat" de la pastille
+      var ROUTES_URL = (function () { var sc = document.querySelector('script[src$="js/main.js"]'); return sc ? sc.src.replace(/js\/main\.js.*$/, "js/map-routes.json") : "js/map-routes.json"; })();
+      var ROUTE_INK = "#e07a52";   // le trait : terre cuite claire, plus léger que le noir (18/12)
+
+      function distance(a, b) {
+        var R = 6371, r = Math.PI / 180, dLa = (b[1] - a[1]) * r, dLo = (b[0] - a[0]) * r;
+        var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+        return 2 * R * Math.asin(Math.sqrt(h));
+      }
+      function loadLib(done) {
+        if (window.maplibregl) return done();
+        var css = document.createElement("link");
+        css.rel = "stylesheet"; css.href = "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.css";
+        document.head.appendChild(css);
+        var js = document.createElement("script");
+        js.src = "https://unpkg.com/maplibre-gl@5/dist/maplibre-gl.js";
+        js.onload = done;
+        document.head.appendChild(js);
+      }
+      // couleurs du fond, d'après la carte de référence de Florian (18/12) : mer turquoise pâle, terre gris très clair,
+      // parcs vert d'eau, routes blanches sans liseré, autoroute pêche ; pas de noms ni de frontières (nos noms à nous, en Futura)
+      var SEA = "#c6eced", LAND = "#f5f5f3", LANDUSE = "#eeefe8", PARK = "#bae6cd", PEACH = "#fbc9a8";
+      function restyle() {
+        map.getStyle().layers.forEach(function (l) {
+          var src = l["source-layer"] || "", id = l.id;
+          try {
+            if (l.type === "symbol" || /boundary/.test(src)) map.setLayoutProperty(id, "visibility", "none");
+            else if (l.type === "background") map.setPaintProperty(id, "background-color", LAND);
+            else if (l.type === "fill" && src === "water") map.setPaintProperty(id, "fill-color", SEA);
+            else if (l.type === "line" && src === "waterway") map.setPaintProperty(id, "line-color", SEA);
+            else if (l.type === "fill" && src === "park") { map.setPaintProperty(id, "fill-color", PARK); map.setPaintProperty(id, "fill-opacity", 0.8); }
+            else if (l.type === "fill" && /landcover|landuse/.test(src)) { map.setPaintProperty(id, "fill-color", LANDUSE); map.setPaintProperty(id, "fill-opacity", 1); }
+            else if (l.type === "fill" && src === "building") map.setPaintProperty(id, "fill-color", "#e9eae4");
+            else if (l.type === "fill" && src === "aeroway") map.setPaintProperty(id, "fill-color", "#e2e3df");
+            else if (l.type === "line" && src === "aeroway") map.setPaintProperty(id, "line-color", "#dcddd8");
+            else if (l.type === "line" && src === "transportation" && /casing/.test(id)) map.setLayoutProperty(id, "visibility", "none");   // routes sans liseré (choix de Florian)
+            else if (l.type === "line" && src === "transportation" && /motorway/.test(id)) map.setPaintProperty(id, "line-color", PEACH);   // autoroute (Bali Mandara) : pêche
+            else if (l.type === "line" && src === "transportation") map.setPaintProperty(id, "line-color", "#ffffff");
+          } catch (e) { /* propriété absente pour ce calque : on laisse */ }
+        });
+        // pas de relief (ombrage des collines retiré le 18/12) : une carte à plat
+      }
+
+      function build() {
+        var canvas = frame.querySelector(".map-canvas");
+        var small = matchMedia("(max-width: 810px)").matches;
+        var touch = matchMedia("(pointer: coarse)").matches;
+        if (small) START = [[115.06, -8.87], [115.27, -8.62]];   // mobile (cadre haut et étroit) : du Bukit à Denpasar
+        var PAD = small ? { top: 20, bottom: 70, left: 20, right: 20 } : { top: 40, bottom: 80, left: 40, right: 40 };   // en bas : la place du bouton « Explore map »
+        if (frame.hasAttribute("data-map-page")) {   // page Carte : cadrage serré sur le sud de Bali, d'après la capture de Florian du 18/12
+          START = [[115.047, -8.891], [115.292, -8.644]];   // relevé sur la 2e capture de Florian : de Canggu–Denpasar en haut à la mer sous Uluwatu
+          PAD = { top: 0, bottom: 0, left: 0, right: 0 };
+        }
+        // plein écran (page Carte) : le cadrage de la capture de Florian du 18/12, à droite de la colonne : de Kuta en haut à la mer sous le Bukit
+        var FULL = [[115.056, -8.887], [115.274, -8.711]];
+        var immersive = function () { return document.documentElement.classList.contains("is-map-immersive"); };
+        map = new maplibregl.Map({
+          container: canvas, style: "https://tiles.openfreemap.org/styles/positron",
+          bounds: START, fitBoundsOptions: { padding: PAD },
+          minZoom: 8.5, maxZoom: 17, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+          scrollZoom: false, dragPan: !touch, attributionControl: { compact: true }
+        });
+        map.touchZoomRotate.disableRotation();
+        cleanups.push(function () { map.remove(); });
+        map.on("style.load", restyle);
+        map.once("load", function () {
+          // le trajet affiché (vide au départ), au-dessus des routes
+          map.addSource("rk-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+          map.addLayer({ id: "rk-route", type: "line", source: "rk-route", layout: { "line-cap": "round", "line-join": "round" },
+                         paint: { "line-color": ROUTE_INK, "line-width": ["interpolate", ["linear"], ["zoom"], 11, 2.5, 15, 4], "line-opacity": 0.85, "line-blur": 0.4 } });
+          frame.classList.add("is-ready");
+          sync();
+          var attrib = frame.querySelector(".maplibregl-ctrl-attrib");   // mention des sources : repliée sur le « i »
+          if (attrib) attrib.classList.remove("maplibregl-compact-show");
+        });
+
+        var markers = frame.querySelector(".map-markers");
+        var pins = Array.prototype.slice.call(markers.querySelectorAll(".map-pin"));
+        var areas = Array.prototype.slice.call(markers.querySelectorAll(".map-area"));
+        pins.forEach(function (li) {
+          var at = [parseFloat(li.dataset.lng), parseFloat(li.dataset.lat)];
+          var more = li.querySelector(".map-pill-more");
+          if (more) {   // distance à vol d'oiseau depuis Rumah Kasih, sous la phrase
+            var km = document.createElement("span");
+            li._km = km;
+            km.className = "map-pill-km";
+            var d = distance(home, at);
+            km.textContent = num.format(d) + " " + kmWords;
+            more.appendChild(document.createElement("br"));
+            more.appendChild(km);
+            var ride = document.createElement("span");
+            ride.className = "map-pill-km map-pill-ride";
+            ride.textContent = "≈ " + scooterMinutes(li, d) + " " + scooterWords;
+            li._ride = ride;
+            more.appendChild(document.createElement("br"));
+            more.appendChild(ride);
+          }
+          new maplibregl.Marker({ element: li, anchor: "center" }).setLngLat(at).addTo(map);
+          on(li.querySelector(".map-pill"), "click", function (e) {
+            e.stopPropagation();
+            var wasOpen = li.classList.contains("is-open");
+            pins.forEach(function (p) { p.classList.remove("is-open"); });
+            if (li.classList.contains("map-home") && map.getZoom() < 12.5) {
+              // un peu à l'ouest de la maison, pour voir aussi les plages jusqu'au temple d'Uluwatu
+              // (sur mobile : centré sur la maison, un peu plus bas, pour que sa fiche tienne au-dessus)
+              // au clic sur la maison : on cadre tous les lieux proches (pas l'aéroport) ; la fiche de la maison s'ouvre au-dessus, d'où la marge du haut
+              var bb = new maplibregl.LngLatBounds();
+              pins.forEach(function (p) { if (p.dataset.show !== "far") bb.extend([parseFloat(p.dataset.lng), parseFloat(p.dataset.lat)]); });
+              map.fitBounds(bb, { padding: small ? { top: 200, bottom: 40, left: 25, right: 85 } : { top: 230, bottom: 50, left: 90, right: 90 }, speed: 0.9 });
+              map.once("moveend", function () { li.classList.add("is-open"); });
+              return;
+            }
+            if (!wasOpen) li.classList.add("is-open");
+            showRoute(wasOpen ? null : li);
+            markList(wasOpen ? null : li);
+          });
+        });
+        areas.forEach(function (li) {
+          new maplibregl.Marker({ element: li, anchor: "center" }).setLngLat([parseFloat(li.dataset.lng), parseFloat(li.dataset.lat)]).addTo(map);
+        });
+        // ce qui se voit selon le zoom : les plages et adresses de près, l'aéroport et les villes de loin
+        function sync() {
+          var z = map.getZoom();
+          frame.dataset.zoom = z.toFixed(2);
+          // de loin (cadrage de tous les lieux, au clic sur la maison) : chaque lieu est un petit point, son nom paraît au survol ou au clic
+          frame.classList.toggle("is-compact", z < 13.6);
+          pins.forEach(function (li) {
+            var show = frame.hasAttribute("data-map-page") ? true   // page Carte (18/12) : tous les lieux à tout zoom (petits points de loin, nom au survol ou au clic)
+                     : li.dataset.min ? z >= parseFloat(li.dataset.min)   // data-min : visible à partir de ce zoom (Jimbaran, trop près de la maison de très loin)
+                     : li.dataset.show === "all" || (li.dataset.show === "near" ? z >= 11 : z < 13);   // « near » : dès 11, au-dessus du cadrage de départ (10 à 10,9), sous celui du clic sur la maison (11,3 sur mobile)
+            li.classList.toggle("is-hidden", !show);
+            if (!show && li.classList.contains("is-open") && !li._focusing) { li.classList.remove("is-open"); showRoute(null); markList(null); }
+          });
+          areas.forEach(function (li) { li.classList.toggle("is-hidden", z < parseFloat(li.dataset.min) || z > 14.5); });
+        }
+        map.on("zoom", sync);
+        map.on("click", function () { pins.forEach(function (p) { p.classList.remove("is-open"); }); showRoute(null); markList(null); });
+
+        // depuis le listing : cadrer le lieu et Rumah Kasih ensemble, puis ouvrir sa fiche et tracer le trajet ; null : tout refermer
+        frame._focusPlace = function (li) {
+          pins.forEach(function (p) { p.classList.remove("is-open"); });
+          markList(li);
+          if (!li) { showRoute(null); return; }
+          if (small) frame.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });   // téléphone : on remonte à la carte
+          var bb = new maplibregl.LngLatBounds(home, home);
+          bb.extend([parseFloat(li.dataset.lng), parseFloat(li.dataset.lat)]);
+          var done = false;
+          li._focusing = true;
+          function open() {
+            if (done) return;
+            done = true; li._focusing = false;
+            li.classList.remove("is-hidden");
+            li.classList.add("is-open");
+            showRoute(li);
+          }
+          map.fitBounds(bb, { padding: small ? { top: 190, bottom: 60, left: 110, right: 170 } : { top: 260, bottom: 120, left: 140, right: 250 }, maxZoom: 15.5, speed: 0.9 });
+          map.once("moveend", open);
+          setTimeout(open, 3000);   // si la carte n'a pas eu à bouger
+        };
+        cleanups.push(function () { frame._focusPlace = null; });
+
+        // trajet : au clic sur un lieu, la route depuis Rumah Kasih se dessine (de la maison vers le lieu, en 0,7 s) ;
+        // la distance et le temps de la fiche deviennent ceux de la route (data-scooter garde la priorité : l'aéroport, embouteillages)
+        var routes = null, drawing = 0;
+        cleanups.push(function () { cancelAnimationFrame(drawing); });
+        fetch(ROUTES_URL).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+          if (!j || !j.routes) return;
+          routes = j.routes;
+          pins.forEach(function (li) {
+            var r = routes[li.dataset.lng + "," + li.dataset.lat];
+            if (!r || !li._km) return;
+            li._km.textContent = num.format(r.km) + " " + kmWords;
+            li._ride.textContent = "≈ " + (parseFloat(li.dataset.scooter) || Math.max(3, r.min)) + " " + scooterWords;
+            listButtons.forEach(function (b) { if (b._pin === li) placeInfo(b, r.km, parseFloat(li.dataset.scooter) || Math.max(3, r.min)); });
+          });
+        }).catch(function () {});
+        function setRoute(coords) {
+          var src = map.getSource("rk-route");
+          if (src) src.setData({ type: "FeatureCollection", features: coords && coords.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } }] : [] });
+        }
+        // le trait avance à vitesse régulière le long de la route (d'après la longueur parcourue, pas le nombre de points),
+        // en 1,6 s, lent au départ et à l'arrivée
+        function showRoute(li) {
+          cancelAnimationFrame(drawing);
+          var r = li && routes && !li.classList.contains("map-home") ? routes[li.dataset.lng + "," + li.dataset.lat] : null;
+          if (!r) { setRoute(null); return; }
+          var line = r.line, acc = [0];
+          for (var n = 1; n < line.length; n++) acc.push(acc[n - 1] + Math.hypot(line[n][0] - line[n - 1][0], line[n][1] - line[n - 1][1]));
+          var total = acc[acc.length - 1], t0 = performance.now(), DUR = reduceMotion ? 0 : 1600, k0 = 1;
+          (function step(now) {
+            var k = DUR ? Math.min(1, (now - t0) / DUR) : 1;
+            var e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2, want = e * total;
+            while (k0 < line.length - 1 && acc[k0] < want) k0++;
+            var a = line[k0 - 1], b = line[k0], seg = acc[k0] - acc[k0 - 1], f = seg ? Math.min(1, (want - acc[k0 - 1]) / seg) : 1;
+            setRoute(line.slice(0, k0).concat([[a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]]));
+            if (k < 1) drawing = requestAnimationFrame(step);
+          })(t0);
+        }
+
+        // boutons
+        var reset = frame.querySelector(".map-reset"), explore = frame.querySelector(".map-explore"), expand = frame.querySelector(".map-expand");
+        on(frame.querySelector(".map-zoom-in"), "click", function () { map.zoomIn(); });
+        on(frame.querySelector(".map-zoom-out"), "click", function () { map.zoomOut(); });
+        map.on("moveend", function (e) { if (!e.isReset) reset.hidden = false; });
+        on(reset, "click", function () {
+          showRoute(null);
+          markList(null);
+          pins.forEach(function (p) { p.classList.remove("is-open"); });
+          if (immersive()) map.fitBounds(FULL, { padding: 0 }, { isReset: true });   // plein écran : le cadrage plein écran
+          else map.fitBounds(START, { padding: PAD }, { isReset: true });
+          map.once("moveend", function () { reset.hidden = true; });
+        });
+        function setExplore(onIt) {   // « Explore map » : la molette et le doigt bougent la carte (sinon ils font défiler la page)
+          explore.setAttribute("aria-pressed", onIt ? "true" : "false");
+          [map.scrollZoom, map.dragPan, map.touchZoomRotate, map.doubleClickZoom].forEach(function (h) { h[onIt ? "enable" : "disable"](); });
+          if (!onIt && !touch) map.dragPan.enable();
+          if (onIt) map.touchZoomRotate.disableRotation();
+        }
+        on(explore, "click", function () { setExplore(explore.getAttribute("aria-pressed") !== "true"); });
+        if (frame.hasAttribute("data-map-page") && !touch) setExplore(true);   // page Carte : la molette bouge la carte ; au doigt, la page défile (texte au-dessus) et « Explore map » libère la carte
+        function setExpanded(onIt) {
+          frame.classList.toggle("is-expanded", onIt);
+          document.documentElement.classList.toggle("has-map-expanded", onIt);
+          expand.setAttribute("aria-pressed", onIt ? "true" : "false");
+          expand.setAttribute("aria-label", onIt ? expand.dataset.labelClose : expand.dataset.labelOpen);
+          setExplore(onIt);
+          map.resize();
+        }
+        expand.dataset.labelOpen = expand.getAttribute("aria-label");
+        expand.dataset.labelClose = ({ fr: "Réduire la carte", id: "Perkecil peta" })[lang] || "Close full screen map";
+        on(expand, "click", function () { setExpanded(!frame.classList.contains("is-expanded")); });
+        on(document, "keydown", function (e) { if (e.key === "Escape" && frame.classList.contains("is-expanded")) setExpanded(false); });
+        cleanups.push(function () { document.documentElement.classList.remove("has-map-expanded"); });
+
+        // page Carte, mode plein écran (18/12, ordinateur seulement) : au clic sur « Full screen » (en bas de la carte), la carte prend tout l'écran,
+        // le menu s'efface et le listing paraît en colonne à gauche (style.css, .is-map-immersive) ; hors plein écran, pas de listing.
+        // La carte se cadre à droite de la colonne (marge MapLibre), pour que la colonne reste sur la mer. Même bouton ou Échap : retour.
+        var full = frame.querySelector(".map-full");
+        if (frame.hasAttribute("data-map-page") && !small && !touch && full) {
+          var root = document.documentElement, mapList = document.querySelector("[data-map-list]");
+          var setImmersive = function (onIt) {
+            if (root.classList.contains("is-map-immersive") === onIt) return;
+            var seen = map.getBounds();   // ce qu'on regardait : gardé (agrandi, à droite de la colonne ; ou réduit au retour)
+            var apply = function () {
+              root.classList.toggle("is-map-immersive", onIt);
+              full.setAttribute("aria-pressed", onIt ? "true" : "false");
+              if (onIt && mapList) mapList.scrollTop = 0;
+              if (onIt && frame._resetCats) frame._resetCats();   // à chaque entrée : seule « Around Rumah Kasih » ouverte
+              map.resize();
+              var left = onIt && mapList ? Math.round(mapList.getBoundingClientRect().right) + 20 : 0;
+              map.setPadding({ top: 0, bottom: 0, left: left, right: 0 });
+              if (onIt) map.fitBounds(FULL, { padding: 0, duration: reduceMotion ? 0 : 900 });   // entrée : toujours le cadrage plein écran
+              else map.fitBounds(seen, { padding: 20, duration: reduceMotion ? 0 : 900 });   // sortie : ce qu'on regardait
+            };
+            if (document.startViewTransition && !reduceMotion) document.startViewTransition(apply); else apply();
+          };
+          on(full, "click", function () { setImmersive(!root.classList.contains("is-map-immersive")); });
+          on(document, "keydown", function (e) { if (e.key === "Escape" && root.classList.contains("is-map-immersive")) setImmersive(false); });
+          cleanups.push(function () { root.classList.remove("is-map-immersive"); });
+        }
+      }
+
+      // page Carte : le listing des lieux par catégorie (à gauche), construit d'après les pastilles (data-cat) ; une catégorie sans lieu reste cachée.
+      // Au clic : la carte cadre le lieu avec Rumah Kasih, ouvre sa fiche et trace le trajet (frame._focusPlace, posé par build)
+      var list = frame.hasAttribute("data-map-page") ? document.querySelector("[data-map-list]") : null, listButtons = [];
+      if (list) list.querySelectorAll(".map-cat").forEach(function (sec) {
+        var ul = sec.querySelector(".map-cat-places"), n = 0;
+        frame.querySelectorAll('.map-pin[data-cat~="' + sec.dataset.cat + '"]')   /* data-cat peut en donner plusieurs : « food around » */.forEach(function (pin) {
+          var b = document.createElement("button"), item = document.createElement("li");
+          b.type = "button"; b.className = "map-place"; b.setAttribute("aria-pressed", "false");
+          // le nom, puis le type, la distance et le temps en scooter (à vol d'oiseau d'abord, par la route dès que les trajets sont chargés)
+          // vignette (data-thumb de la pastille ; sinon l'initiale, en attendant une photo), puis 3 lignes : le nom, le type, la distance et le temps
+          var thumb = document.createElement("span"), text = document.createElement("span"), name = document.createElement("span"), sub = document.createElement("span"), info = document.createElement("span");
+          var title = pin.querySelector(".map-pill-title").textContent;
+          thumb.className = "map-place-thumb"; thumb.setAttribute("aria-hidden", "true");
+          if (pin.dataset.thumb) { var img = document.createElement("img"); img.src = pin.dataset.thumb; img.alt = ""; img.loading = "lazy"; thumb.appendChild(img); }
+          else thumb.textContent = title.charAt(0);
+          text.className = "map-place-text";
+          name.className = "map-place-name"; name.textContent = title;
+          sub.className = "map-place-info"; sub.textContent = (pin.querySelector(".map-pill-sub") || {}).textContent || "";
+          info.className = "map-place-info";
+          text.appendChild(name); text.appendChild(sub); text.appendChild(info);
+          b.appendChild(thumb); b.appendChild(text);
+          b._pin = pin; b._info = info;
+          var d = distance(home, [parseFloat(pin.dataset.lng), parseFloat(pin.dataset.lat)]);
+          placeInfo(b, d, scooterMinutes(pin, d));
+          item.style.setProperty("--i", n);   // rang dans la boîte : les adresses apparaissent une par une à l'ouverture
+          item.appendChild(b); ul.appendChild(item); listButtons.push(b); n++;
+          on(b, "click", function () { if (frame._focusPlace) frame._focusPlace(b.getAttribute("aria-pressed") === "true" ? null : pin); });
+        });
+        sec.hidden = !n;
+        // le titre ouvre et ferme la boîte (plein écran) ; au départ, seule « Around Rumah Kasih » est ouverte (18/12)
+        var head = sec.querySelector(".map-cat-title"), tog = document.createElement("button"), plus = document.createElement("span");
+        tog.type = "button"; tog.className = "map-cat-toggle"; tog.textContent = head.textContent;
+        plus.className = "map-cat-icon"; plus.setAttribute("aria-hidden", "true"); tog.appendChild(plus);
+        head.textContent = ""; head.appendChild(tog); sec._toggle = tog;
+        on(tog, "click", function () { openCat(sec, !sec.classList.contains("is-open")); });
+      });
+      function openCat(sec, v) { sec.classList.toggle("is-open", v); if (sec._toggle) sec._toggle.setAttribute("aria-expanded", v ? "true" : "false"); }
+      function resetCats() { if (list) list.querySelectorAll(".map-cat").forEach(function (sec) { openCat(sec, sec.dataset.cat === "around"); }); }
+      resetCats(); frame._resetCats = resetCats;
+      function placeInfo(b, km, min) { b._info.textContent = num.format(km) + " km · ≈ " + min + " " + scooterWords; }
+      function markList(li) { listButtons.forEach(function (b) { b.setAttribute("aria-pressed", b._pin === li ? "true" : "false"); }); }
+
+      if (!("IntersectionObserver" in window)) { loadLib(build); return; }
+      var near = new IntersectionObserver(function (entries) {
+        if (started || !entries[0].isIntersecting) return;
+        started = true;
+        near.disconnect();
+        loadLib(build);
+      }, { rootMargin: "600px 0px" });
+      near.observe(frame);
+      cleanups.push(function () { near.disconnect(); });
     });
 
     /* --- vidéos de la page : elles se chargent et jouent à l'approche, et se mettent en pause hors de l'écran --- */
@@ -660,18 +1409,30 @@
 
     /* --- héros de l'accueil : au scroll, la vidéo du centre remonte légèrement, au cinquième de la vitesse du scroll,
        pendant que la photo suivante arrive par le bas à pleine vitesse (propriété translate : n'interfère pas avec son centrage) --- */
-    document.querySelectorAll(".hero-stack .hero-loop").forEach(function (v) {
+    // pages Rumah (18/12) : même légère parallaxe pour la photo à droite du nom (son grain est dedans et suit)
+    document.querySelectorAll(".hero-stack .hero-loop, .hero .hero-house-photo").forEach(function (v) {
       if (reduceMotion) return;
-      var hero = v.closest(".hero"), queued = false;
+      var hero = v.closest(".hero"), queued = false, grain = hero.querySelector(".hero-loop-grain");
       var move = function () {
         queued = false;
         var y = Math.min(window.scrollY, hero.offsetHeight);
         v.style.translate = "0 " + (-y * 0.2).toFixed(1) + "px";
+        if (grain) grain.style.translate = v.style.translate;   // le grain suit la vidéo
       };
       on(window, "scroll", function () { if (!queued) { queued = true; requestAnimationFrame(move); } }, { passive: true });
       move();
       cleanups.push(function () { v.style.translate = ""; });
     });
+
+    /* --- grain de film : l'animation ne tourne que pour les visuels à l'écran (moins de travail pendant le scroll) --- */
+    var grainEls = document.querySelectorAll(".collage-home .parallax-mask, .grain-layer");
+    if (grainEls.length && "IntersectionObserver" in window) {
+      var grainIO = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { e.target.classList.toggle("is-grain-off", !e.isIntersecting); });
+      }, { rootMargin: "100px 0px" });
+      grainEls.forEach(function (el) { el.classList.add("is-grain-off"); grainIO.observe(el); });
+      cleanups.push(function () { grainIO.disconnect(); });
+    }
 
     /* --- parallaxe : les photos glissent dans leur cadre au scroll --- */
     var parallax = document.querySelectorAll("[data-parallax]");
@@ -912,7 +1673,7 @@
   /* =================== CHANGEMENT DE PAGE =================== */
 
   var layer = document.querySelector(".page-transition");
-  var PERSIST = ".page-transition, .site-nav, .video-card, .bottom-bar, .player, .player-cursor";
+  var PERSIST = ".page-transition, .site-nav, .nav-book, .video-card, .bottom-bar, .player";
   var canSwap = /^https?:$/.test(location.protocol) && window.fetch && window.DOMParser && history.pushState;
   var loadedScripts = {};
   Array.prototype.forEach.call(document.scripts, function (s) { if (s.src) loadedScripts[s.src] = true; });
@@ -983,6 +1744,8 @@
       if ((a.getAttribute("href") || "") === path) link = a;
     });
     navSetCurrent(link);
+    var book = document.querySelector(".nav-book");   // « Book now » est hors du menu : sa page en cours se règle à part
+    if (book) { if (path === "book-now.html") book.setAttribute("aria-current", "page"); else book.removeAttribute("aria-current"); }
 
     var hash = new URL(url).hash;
     var target = hash && document.getElementById(decodeURIComponent(hash.slice(1)));

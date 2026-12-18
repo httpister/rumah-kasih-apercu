@@ -70,7 +70,7 @@ h1, h2, h3 { font-weight: 400; }
 /* dès qu'on défile, la barre se retire, et revient au footer (main.js) */
 .bottom-bar.is-hidden { opacity: 0; transform: translateY(var(--space-3)); visibility: hidden; transition-delay: 0s, 0s, var(--duration-short); }
 .bottom-bar > * { white-space: nowrap; }
-.bottom-bar .bar-place { margin-left: auto; }
+.bottom-bar .bar-coord:first-of-type { margin-left: auto; }   /* à droite : S, E, puis le lieu tout au bout (18/12) */
 
 /* carte vidéo : toujours sombre, comme le menu */
 .video-card {
@@ -84,23 +84,24 @@ h1, h2, h3 { font-weight: 400; }
 .video-card-title { white-space: nowrap; }
 .video-card-thumb { position: relative; flex: none; width: 70px; height: 53px; overflow: hidden; border-radius: var(--radius); }
 .video-card video { display: block; width: 100%; height: 100%; object-fit: cover; }
-/* bouton lecture sur la vignette, comme sur ashfall.studio : carré clair, triangle sombre ; au survol, un second carré se déploie depuis le centre */
-.video-card-play { position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center;
-                   width: var(--space-6); height: var(--space-6); margin: calc(var(--space-6) / -2) 0 0 calc(var(--space-6) / -2);
-                   border-radius: var(--radius-photo); overflow: hidden; background: var(--palette-vintage); color: var(--palette-night); }
-.video-card-play::after { content: ""; position: absolute; inset: 0; background: var(--palette-white); transform: scale(0);
-                          transition: transform var(--duration-press) var(--ease-out-quint); }
-.video-card:hover .video-card-play::after, .video-card:focus-visible .video-card-play::after { transform: scale(1); }
-.video-card-play svg { position: relative; z-index: 1; width: 6px; height: 7px; fill: currentColor; }
+/* bouton lecture sur la vignette : petite pastille de verre flouté comme le menu, triangle beige (18/12) ; au survol, elle s'allume en blanc (fondu, sans déploiement) */
+.video-card-play { --play: 18px; position: absolute; left: 50%; top: 50%; display: flex; align-items: center; justify-content: center;
+                   width: var(--play); height: var(--play); margin: calc(var(--play) / -2) 0 0 calc(var(--play) / -2);
+                   border-radius: 50%; overflow: hidden; color: var(--nav-text); transition: background-color var(--duration-hover), color var(--duration-hover);
+                   background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent);
+                   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%); }
+.video-card:hover .video-card-play, .video-card:focus-visible .video-card-play { background: var(--palette-white); color: var(--palette-night); }
+.video-card-play svg { position: relative; z-index: 1; width: 5px; height: 6px; margin-left: 1px; overflow: visible; fill: currentColor;   /* 1 px à droite : centré à l'œil */
+                       stroke: currentColor; stroke-width: .7px; stroke-linejoin: round; }   /* coins du triangle très légèrement arrondis */
 .video-card:focus-visible { outline: 1px solid var(--palette-sand); outline-offset: var(--space-1); }
 
 /* --- lecteur vidéo plein écran (ouvert par la carte vidéo, main.js), d'après celui d'ashfall.studio ---------------------
-   ouverture : un layer monte tout droit du bas de l'écran, la vidéo déjà en place ; les commandes arrivent quand il s'est posé.
-   fermeture : il redescend. Un clic hors de la vidéo ferme (carré « × » qui suit la souris) ; Échap aussi. */
+   ouverture, en trois temps : le fond (layer) descend du haut de l'écran ; un masque dévoile la vidéo de haut en bas ;
+   puis les commandes apparaissent. Fermeture : les commandes s'effacent, le masque se referme vers le haut, le fond remonte. Un clic hors de la vidéo ferme, la croix en haut à droite aussi ; Échap aussi. */
 .player { position: fixed; inset: 0; z-index: var(--z-player); display: flex; align-items: center; justify-content: center;
-          background: var(--palette-night); visibility: hidden; transform: translateY(100%); }
-.player.is-open { visibility: visible; transform: none; transition: transform var(--duration-player-in) var(--ease-out-expo); }
-.player.is-open.is-closing { transform: translateY(100%); transition: transform var(--duration-player-out) var(--ease-in-out-expo); }
+          background: var(--palette-night-deep); visibility: hidden; transform: translateY(-100%); }   /* le fond de la carte vidéo */
+.player.is-open { visibility: visible; transform: none; transition: transform var(--duration-player-in) var(--ease-player-in); }
+.player.is-open.is-closing { transform: translateY(-100%); transition: transform var(--duration-player-out) var(--ease-player-out) var(--delay-player-close); }
 .player-lock, .player-lock body { overflow: hidden; }
 .player:focus { outline: none; }
 .player-close { position: absolute; inset: 0; padding: 0; border: 0; background: none; cursor: pointer; }
@@ -109,11 +110,28 @@ h1, h2, h3 { font-weight: 400; }
 .player-body { position: relative; display: flex; flex-direction: column; gap: var(--space-8);
                width: min(calc((100vh - 2 * var(--space-25) - var(--space-8) - 12px) * 16 / 10), calc(100vw - 2 * var(--gutter)));
                width: min(calc((100svh - 2 * var(--space-25) - var(--space-8) - 12px) * 16 / 10), calc(100vw - 2 * var(--gutter))); }
-.player-frame { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-photo); background: var(--palette-night-deep); }
+.player-frame { position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-photo); background: var(--palette-night-deep);
+                clip-path: inset(0 0 100% 0 round var(--radius-photo)); }   /* masque fermé : rien ne se voit */
+.player.is-open .player-frame { clip-path: inset(0 0 0 0 round var(--radius-photo));
+                                transition: clip-path var(--duration-player-mask) var(--ease-player-mask) var(--delay-player-mask); }
+.player.is-open.is-closing .player-frame { clip-path: inset(0 0 100% 0 round var(--radius-photo)); transition: clip-path var(--delay-player-close) var(--ease-player-mask); }
 .player-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+/* bouton Play au centre : la forme de Book now, le fond du lecteur, le texte beige ; disparaît dès que la vidéo part */
+.player-start { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: center; height: 50px;
+                padding: 0 var(--space-6); border: 0; border-radius: var(--radius-card); background: var(--palette-night-deep); color: var(--palette-sand);
+                font-family: inherit; font-size: var(--label); line-height: var(--label-leading); white-space: nowrap; cursor: pointer;
+                transition: opacity var(--duration-short), visibility 0s, background-color var(--duration-hover); }
+.player-start:hover { background: var(--palette-night); }
+.player-start:focus-visible { outline: 1px solid var(--palette-sand); outline-offset: 3px; }
+.player.is-started .player-start { opacity: 0; visibility: hidden; transition: opacity var(--duration-short), visibility 0s var(--duration-short); }
+@media (max-width: 810px) { .player-start { height: 44px; padding: 0 var(--space-4); font-size: var(--label-compact); } }
 /* commandes : lecture, barre de progression d'un pixel, plein écran, son — petites et discrètes, comme sur Ashfall */
-.player-ui { display: flex; align-items: center; height: 12px; color: color-mix(in srgb, var(--palette-sand) 70%, transparent); visibility: hidden; }
-.player.is-open .player-ui { visibility: visible; transition: visibility 0s var(--delay-player-ui); }
+.player-ui { display: flex; align-items: center; height: 12px; color: color-mix(in srgb, var(--palette-sand) 70%, transparent);
+              visibility: hidden; opacity: 0; translate: 0 var(--player-ui-rise); }
+.player.is-open .player-ui { visibility: visible; opacity: 1; translate: none;
+                             transition: visibility 0s var(--delay-player-ui), opacity var(--duration-player-ui) ease var(--delay-player-ui),
+                                         translate calc(var(--duration-player-ui) + .2s) var(--ease-out-expo) var(--delay-player-ui); }
+.player.is-open.is-closing .player-ui { visibility: hidden; opacity: 0; transition: opacity .15s ease, visibility 0s .15s; }
 .player-ui button { position: relative; display: block; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
                     transition: color var(--duration-hover); }
 .player-ui button::before { content: ""; position: absolute; inset: -12px -8px; }   /* zone de clic plus grande que l'icône */
@@ -134,19 +152,20 @@ h1, h2, h3 { font-weight: 400; }
 .player-sound svg { width: 15px; height: 12px; }
 .player-sound .icon-muted, .player.is-muted .player-sound .icon-sound { display: none; }
 .player.is-muted .player-sound .icon-muted { display: block; }
-/* carré « × » qui suit la souris hors de la vidéo (main.js) ; sur écran tactile, posé en haut à droite */
-.player-cursor { position: fixed; z-index: calc(var(--z-player) + 1); left: 0; top: 0; display: flex; align-items: center; justify-content: center;
-                 width: 42px; height: 42px; margin: -21px 0 0 -21px; border-radius: var(--radius-photo);
-                 background: var(--palette-vintage); color: var(--palette-night); pointer-events: none;
-                 opacity: 0; scale: .5; transition: opacity var(--duration-short), scale var(--duration-press) var(--ease-out-quint); }
-.player-cursor.is-on { opacity: 1; scale: 1; }
-.player-cursor svg { width: 10px; height: 10px; fill: none; stroke: currentColor; stroke-width: 1.2; }
-@media (hover: none) {
-  .player-cursor { left: auto; right: var(--gutter); top: var(--gutter); margin: 0; }
-  .player.is-open:not(.is-closing) + .player-cursor { opacity: 1; scale: 1; transition-delay: var(--delay-player-ui); }
-}
+/* croix en haut à droite : mêmes couleurs que les commandes de la vidéo ; elle arrive avec elles. Un clic hors de la vidéo ferme aussi */
+.player-x { position: absolute; z-index: 1; top: var(--gutter); right: var(--gutter); display: flex; align-items: center; justify-content: center;
+            width: 42px; height: 42px; margin: -14px -14px 0 0; padding: 0; border: 0; background: none; cursor: pointer;
+            color: color-mix(in srgb, var(--palette-sand) 70%, transparent); visibility: hidden; opacity: 0;
+            transition: color var(--duration-hover); }
+.player-x svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+.player-x:hover, .player-x:focus-visible { color: var(--palette-sand); }
+.player-x:focus-visible { outline: 1px solid currentColor; outline-offset: calc(var(--space-1) * -1); }
+.player.is-open .player-x { visibility: visible; opacity: 1;
+                            transition: color var(--duration-hover), visibility 0s var(--delay-player-ui), opacity var(--duration-player-ui) ease var(--delay-player-ui); }
+.player.is-open.is-closing .player-x { visibility: hidden; opacity: 0; transition: opacity .15s ease, visibility 0s .15s; }
 @media (prefers-reduced-motion: reduce) {
   .player, .player.is-open, .player.is-open.is-closing { transform: none; transition: none; }
+  .player .player-frame, .player.is-open .player-frame, .player .player-ui, .player.is-open .player-ui, .player.is-open .player-x { clip-path: none; translate: none; transition: none; }
 }
 
 /* --- typographie ------------------------------------------------------------ */
@@ -162,7 +181,15 @@ h1, h2, h3 { font-weight: 400; }
 .display-line.indent-l { padding-left: 22%; }
 .display.centered { text-align: center; }
 .display.centered .display-line { justify-content: center; }
-.display-xl { font-size: min(var(--display-xl), calc((100vw - 2 * var(--gutter)) / 4.97)); }   /* « RumaH Kasih » (4,96 em) tient toujours dans la largeur ; même taille qu'avant à 1440 px */
+.display-xl { font-size: min(var(--display-xl), calc((100vw - 2 * var(--gutter)) / 4.97)); }
+/* pages Rumah (18/12) : photo de la maison dans le héros, calée à droite, son bas aligné sur celui du nom */
+.hero-house-photo { position: absolute; right: var(--gutter); bottom: var(--space-20); width: clamp(220px, 24vw, 380px); aspect-ratio: 3 / 4;
+                    overflow: hidden; border-radius: var(--radius-photo); }
+.hero-house-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero + .views { margin-top: var(--space-50); }   /* pages Rumah : 200 px de plus entre le héros et les vues (18/12, 120 puis 200) */
+@media (max-width: 810px) { .hero-house-photo { top: calc(var(--space-6) + 44px + var(--space-6)); bottom: auto; width: 42vw; } }
+/* pages Rumah (18/12) : le nom sur deux lignes ; sur un écran bas, la taille suit aussi la hauteur pour que les mentions du héros restent sous le menu */
+.display-xl:has(br) { font-size: min(var(--display-xl), calc((100vw - 2 * var(--gutter)) / 4.97), calc((100vh - 280px) / 2)); font-size: min(var(--display-xl), calc((100vw - 2 * var(--gutter)) / 4.97), calc((100svh - 280px) / 2)); }   /* « RumaH Kasih » (4,96 em) tient toujours dans la largeur ; même taille qu'avant à 1440 px */
 
 .eyebrow { font-size: var(--label); line-height: var(--label-leading); margin-bottom: var(--space-15); }
 .eyebrow.center { text-align: center; }
@@ -180,6 +207,7 @@ h1, h2, h3 { font-weight: 400; }
 .section-break { padding-top: calc(2 * var(--section)); }   /* nouveau chapitre (Manifeste, après le logo) : deux fois l'espace habituel */
 .col-right { width: min(var(--col), 100%); margin-left: auto; }
 .col-left { width: min(var(--col), 100%); }
+.prose-next { margin-top: calc(var(--text-leading) * 1em); }   /* la suite d'un texte coupé en deux colonnes : le même écart qu'entre deux paragraphes */
 .col-center { width: min(605px, 100%); margin-left: auto; margin-right: auto; }
 .col-center-narrow { width: min(576px, 100%); margin-left: auto; margin-right: auto; text-align: center; }
 .two-cols { display: flex; justify-content: space-between; gap: var(--space-15); }
@@ -197,6 +225,12 @@ h1, h2, h3 { font-weight: 400; }
 }
 .btn:hover { opacity: .8; }
 .btn-dark { background: var(--night); color: var(--sand); }  /* bouton noir (couleur du fond), texte sable */
+/* bouton sombre comme « Book your stay » (fond du menu, flouté), même taille que .btn (accueil : « Where are we? » vers la Carte, 18/12) */
+.btn-nav { background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent); color: var(--nav-text);
+           -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+           transition: background-color var(--duration-hover); }
+.btn-nav:hover, .btn-nav:focus-visible { opacity: 1; background: var(--nav-hover-bg); }
+.btn-nav:focus-visible { outline: 1px solid var(--nav-text); outline-offset: var(--space-1); }
 .link { font-size: var(--label); line-height: calc(var(--label) * var(--text-leading)); border-bottom: 1px solid transparent; transition: border-color var(--duration-hover); }
 a.link:hover { border-color: currentColor; }
 .cta-note { display: flex; flex-direction: column; gap: var(--space-2); align-items: center; text-align: center; }
@@ -227,14 +261,22 @@ a.link:hover { border-color: currentColor; }
          border-radius: var(--radius-photo); overflow: hidden; background: var(--palette-night-deep); }
 .views-shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity var(--duration-crossfade) var(--ease-standard); }
 .views-shot.is-active { opacity: 1; }
-.views-nav { position: absolute; left: 50%; bottom: var(--space-6); transform: translateX(-50%); display: flex; gap: var(--space-1); padding: var(--space-1);
+/* pastille des vues : le style d'origine (fond noir translucide et flouté), boutons plus grands (18/12) */
+.views-nav { position: absolute; left: 50%; bottom: var(--space-8);   /* à 32 px du bas, comme « Full screen » sur la carte */
+             transform: translateX(-50%); display: flex; gap: var(--space-1); padding: var(--space-1);
              background: color-mix(in srgb, var(--palette-night) 68%, transparent); border-radius: var(--radius-card);   /* 68 % : intitulés à 4,5:1 minimum même sur le bas clair des photos */
              -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); }
-.views-nav button { padding: var(--space-3) var(--space-4); border: 0; border-radius: var(--radius); background: transparent; cursor: pointer;
+.views-nav button { padding: var(--space-4) var(--space-6); border: 0; border-radius: var(--radius); background: transparent; cursor: pointer;   /* 50 px de haut (42 avant) */
                     color: var(--palette-vintage); font: inherit; font-size: var(--label); line-height: var(--label-leading); white-space: nowrap;
                     opacity: .8; transition: opacity var(--duration-hover); }   /* .8 : 4,5:1 minimum, même sur le bas clair des photos */
 .views-nav button:hover, .views-nav button:focus-visible { opacity: .9; }
 .views-nav button[aria-pressed="true"] { opacity: 1; }
+/* infos sous les vues (18/12, d'après casamomo.at) : pastilles arrondies, fond à peine teinté, icône fine à gauche ; centrées sous la photo ; 5 px entre l'icône et le texte */
+.house-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); margin: var(--space-4) var(--gutter) 0; padding: 0; list-style: none; }
+.house-facts li { display: flex; align-items: center; gap: 5px; height: 30px; padding: 0 var(--space-3); border-radius: var(--radius-photo);   /* 4 px : un peu moins que les boutons du menu (5 px), plus de forme de gélule (18/12) */
+                  background: color-mix(in srgb, var(--palette-sand) 8%, transparent); color: var(--palette-sand); font-size: var(--label); line-height: 1; white-space: nowrap; }
+.prose .house-facts { justify-content: flex-start; margin: var(--space-10) 0 0; }   /* pages Rumah : sous le texte de « The art of staying », calées à gauche */
+.house-facts svg { flex: none; width: auto; height: 12px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; opacity: .7; }
 
 /* --- bande de photos qui défile ------------------------------------------------ */
 .strip { overflow: hidden; padding: var(--space-60) 0; }
@@ -303,10 +345,13 @@ a.link:hover { border-color: currentColor; }
 .collage figcaption { position: absolute; left: 0; top: 100%; margin-top: var(--space-2); white-space: nowrap; }
 
 /* --- pied de page -------------------------------------------------------------- */
-/* le footer occupe tout l'écran : colonnes en haut, sous le menu ; grand logo calé en bas */
+/* le footer occupe tout l'écran : colonnes en haut ; grand logo calé en bas */
 .site-footer { position: relative; display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh;
                margin-top: var(--space-40);   /* le footer respire : grand espace au-dessus, sur toutes les pages */
-               padding: var(--space-30) var(--gutter) 0; overflow: hidden; }
+               padding: clamp(var(--gutter), min(150px - 5vw, 9.5vh), var(--space-25)) var(--gutter) 0; overflow: hidden; }
+/* colonnes remontées (le menu se retire au footer) : plus l'écran est large, plus elles montent —
+   100 px max (tablette, téléphone), ~78 px à 1440, ~54 px à 1920, la gouttière (30 px) à partir de 2400 ;
+   9.5vh : sur un écran bas (1024 × 768), un peu moins, pour que le footer tienne dans l'écran */
 .footer-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-10); }
 .footer-cols h2 { font-size: var(--small); line-height: var(--text-leading); margin-bottom: var(--space-3); }
 .footer-cols a, .footer-cols span { display: block; font-size: var(--large); line-height: var(--text-leading); text-transform: uppercase; }
@@ -332,7 +377,7 @@ a.link:hover { border-color: currentColor; }
 /* accueil */
 .hero { position: relative; height: 100vh; min-height: 640px; overflow: hidden; }
 .hero-reveal { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero-loop { position: absolute; left: 50%; top: 42%; height: min(165px, 22vh); aspect-ratio: 120 / 165; width: auto;
+.hero-loop, .hero-loop-grain { position: absolute; left: 50%; top: 42%; height: min(165px, 22vh); aspect-ratio: 120 / 165; width: auto;
              transform: translate(-50%, -50%); object-fit: cover; }   /* centrée en largeur, un peu au-dessus du milieu (42 %, même valeur dans .intro-frame) ;
                                                                          rapetisse sur les écrans bas pour ne pas toucher les mentions */
 .hero-bottom { position: absolute; left: var(--gutter); right: var(--gutter); bottom: var(--space-20); }
@@ -340,7 +385,7 @@ a.link:hover { border-color: currentColor; }
 .hero-labels > :last-child { margin-left: auto; }
 .hero-logo { width: 100%; aspect-ratio: var(--logo-ratio); }
 .hero-bottom .hero-logo { margin: 0; }
-.houses-video { position: absolute; right: var(--gutter); top: var(--space-50); width: 120px; height: 165px; object-fit: cover; }
+.houses-video, .houses-video-grain { position: absolute; right: var(--gutter); top: var(--space-50); width: 120px; height: 165px; object-fit: cover; }
 
 /* page villas */
 .balangan-cols { display: grid; grid-template-columns: 320px 320px 320px; justify-content: space-between; }
@@ -411,7 +456,8 @@ a.link:hover { border-color: currentColor; }
               max-width: calc(100% - 2 * var(--space-2)); }   /* très petit écran : les intitulés se resserrent au lieu de déborder */
   .site-nav a { padding-block: 10px; }
   .bottom-bar { column-gap: var(--space-5); }
-  .bottom-bar .bar-time, .bottom-bar .bar-coord { display: none; }   /* téléphone : la date à gauche, le lieu à droite */
+  .bottom-bar .bar-time, .bottom-bar .bar-coord { display: none; }
+  .bottom-bar .bar-place { margin-left: auto; }   /* téléphone : la date à gauche, le lieu à droite */
   .video-card { display: none; } /* sur téléphone elle cacherait le texte */
   .video-card-thumb { width: 52px; height: 40px; }
 
@@ -436,7 +482,7 @@ a.link:hover { border-color: currentColor; }
   .gallery-item { width: 100%; }
   .gallery-photo { width: 100%; }
   .views-nav { bottom: var(--space-5); }
-  .views-nav button { padding: var(--space-2) var(--space-3); font-size: var(--label-compact); }
+  .views-nav button { padding: var(--space-3) var(--space-4); font-size: var(--label-compact); }
   .footer-cols { grid-template-columns: 1fr; gap: var(--space-12); }
   .footer-logo { padding-top: var(--space-25); }
   .site-footer { margin-top: var(--space-20); }
@@ -444,7 +490,7 @@ a.link:hover { border-color: currentColor; }
   .hero-labels { gap: var(--space-5); flex-wrap: wrap; margin-bottom: var(--space-6); }
   .hero-labels > :last-child { margin-left: 0; }
   .hero-bottom { bottom: var(--space-30); }
-  .houses-video { top: var(--space-25); width: 80px; height: 110px; }
+  .houses-video, .houses-video-grain { top: var(--space-25); width: 80px; height: 110px; }
   .balangan-cols { grid-template-columns: 1fr; }
   .photo-pair { grid-template-columns: 1fr; padding: 0 var(--gutter); }
   .photo-pair figure:last-child { grid-column: 1; margin-top: var(--space-15); }
@@ -458,8 +504,8 @@ a.link:hover { border-color: currentColor; }
   .journal-title video { width: 60px; height: 82px; }
   .collage { display: flex; flex-direction: column; padding: 0 var(--gutter); }
   .collage::before { display: none; }
-  .collage figure { position: static; width: 100%; margin-bottom: var(--space-15); }
-  .collage figure:nth-child(even) { width: 78%; margin-left: auto; }
+  .collage figure { position: static; width: 100%; margin-bottom: var(--space-25); }   /* même écart partout, comme l'accueil */
+  .collage figure:nth-of-type(even) { width: 78%; margin-left: auto; }
   .collage figcaption { position: static; }
 }
 
@@ -489,7 +535,7 @@ a.link:hover { border-color: currentColor; }
 /* FAQ complète */
 .faq-photos { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--grid-gap); }
 .faq-photos img { width: 100%; aspect-ratio: 330 / 527; object-fit: cover; border-radius: var(--radius-photo); }
-.faq-page { display: grid; grid-template-columns: 256px minmax(0, 584px); padding-top: var(--space-40); padding-left: calc(270px + var(--gutter)); }
+.faq-page { display: grid; grid-template-columns: calc(270px + 256px) minmax(0, 584px); padding-top: var(--space-40); padding-left: var(--gutter); }   /* catégories contre la marge gauche, questions à la même place */
 .faq-nav { position: sticky; top: var(--space-30); align-self: start; display: flex; flex-direction: column; gap: var(--space-1); }
 .faq-nav a { color: var(--sand-50); transition: color var(--duration-hover); }
 .faq-nav a:hover { color: var(--sand); }
@@ -551,7 +597,7 @@ a.link:hover { border-color: currentColor; }
 .prose > p:not(.label):not(.small):not(.no-indent) { text-indent: 3em; }  /* pas dans les questions dépliables, la page FAQ ni les pages Careers, Disclaimer, Privacy Policy, Terms and Conditions */
 
 /* accueil : petites photos qui défilent au centre du hero, coins arrondis comme partout */
-.hero-loop { border-radius: var(--radius-photo); }
+.hero-loop, .hero-loop-grain { border-radius: var(--radius-photo); }
 
 /* --- intro de l'accueil (1re visite de la session, main.js) ---------------------------------------------
    noir plein écran ; le cadre de l'image du héros s'ouvre, les photos de la bande y défilent,
@@ -589,12 +635,6 @@ body:not(.has-video-card) .video-card { display: none; }
 /* accueil : grande photo sous le hero, à la hauteur de ses propres proportions (effet de masque au scroll conservé) */
 .full-photo-ratio { height: auto; min-height: 0; aspect-ratio: var(--ratio); }
 
-/* navigation : « Book now » est toujours un bouton plein sable, texte noir : comme le reste du menu, il lit la palette, pas les rôles (que le Journal inverse) */
-/* Book now : bouton sombre dans la barre claire, du même noir que le fond du site */
-.site-nav a[href="book-now.html"] { background: var(--palette-night); color: var(--palette-vintage); transition: background-color var(--duration-hover), color var(--duration-hover), filter var(--duration-hover); }
-.site-nav a[href="book-now.html"]:hover, .site-nav a[href="book-now.html"]:focus-visible { background: color-mix(in srgb, var(--palette-night) 82%, var(--palette-vintage)); }
-.site-nav.has-indicator a[href="book-now.html"][aria-current="page"] { background: var(--palette-night); }
-
 /* navigation : chaque intitulé a une largeur fixe, mesurée en Futura.
    Ainsi la barre a exactement la même taille dès la première image, même pendant que la police se charge
    (sinon, au rechargement d'une page, la police de secours puis Futura la faisaient bouger de quelques pixels).
@@ -604,13 +644,11 @@ body:not(.has-video-card) .video-card { display: none; }
 .site-nav a[href="villa.html"]     { width: 61px; }
 .site-nav a[href="manifeste.html"] { width: 88px; }
 .site-nav a[href="journal.html"]   { width: 72px; }
-.site-nav a[href="book-now.html"]  { width: 89px; }
 @media (max-width: 809px) {
   .site-nav a[href="index.html"]     { width: 70px; }
   .site-nav a[href="villa.html"]     { width: 47px; }
   .site-nav a[href="manifeste.html"] { width: 71px; }
   .site-nav a[href="journal.html"]   { width: 57px; }
-  .site-nav a[href="book-now.html"]  { width: 72px; }
 }
 /* entre deux pages rechargées : fond sombre, jamais de flash blanc */
 html { background: var(--night); }
@@ -623,7 +661,7 @@ html { background: var(--night); }
 /* Coins arrondis (4 px, comme l'image du héros de l'accueil) sur tous les visuels du site,
    sauf les photos plein écran (bord à bord). Les bandes, la galerie, les diaporamas… ont déjà les leurs plus haut. */
 .collage .parallax-mask,
-.houses-video,
+.houses-video, .houses-video-grain,
 .display-line video,
 .journal-title video,
 figure.wrap > .full-photo,      /* Journal : la photo sous le héros, cadrée avec une marge */
@@ -647,14 +685,19 @@ figure.wrap > .full-photo,      /* Journal : la photo sous le héros, cadrée av
 .collage figure[id] { scroll-margin-top: var(--space-30); }
 
 /* --- choix de langue (footer, 4e colonne) et version française --- */
-.footer-cols { grid-template-columns: repeat(4, 1fr); }
+.footer-cols { grid-template-columns: repeat(3, 1fr); row-gap: var(--space-15); }   /* 6 blocs : Sitemap, Our villas, About sur la 1re ligne ; Follow, Contact, Language dessous */
+.footer-address { font-style: normal; }   /* adresse au-dessus de WhatsApp (18/12), même corps que les liens (sans écart : le footer tient en plein écran à 1280 × 800) */
+.footer-cols .footer-address span { line-height: 1.1; }   /* adresse : interlignage resserré */
+/* l'adresse est un seul lien (vers la page Carte) : au survol, ses trois lignes restent pleines ensemble */
+.footer-cols :is(.footer-address a, .footer-whatsapp):is(:hover, :focus-visible) span:not(:hover):not(:focus-visible) { opacity: 1; }
+/* « WhatsApp » puis le numéro, sous l'adresse, même interlignage resserré que l'adresse ; un seul lien vers WhatsApp (18/12) */
+.footer-cols .footer-whatsapp { margin-top: var(--space-3); }
+.footer-cols .footer-whatsapp span { line-height: 1.1; }
 .footer-cols .lang-switch a[aria-current] { opacity: .4; pointer-events: none; }
 html[lang="fr"] .site-nav a[href="index.html"]    { width: 74px; }
-html[lang="fr"] .site-nav a[href="book-now.html"] { width: 82px; }
 @media (max-width: 809px) {
   .footer-cols { grid-template-columns: 1fr; }
   html[lang="fr"] .site-nav a[href="index.html"]    { width: 58px; }
-  html[lang="fr"] .site-nav a[href="book-now.html"] { width: 64px; }
 }
 
 /* villa : l'expérience des maisons — les photos glissent de droite à gauche pendant qu'on descend, sans bloquer le scroll
@@ -667,29 +710,70 @@ html[lang="fr"] .site-nav a[href="book-now.html"] { width: 82px; }
 
 /* === ESSAI COULEUR DU MENU (17/12) — menu noir, intitulés faux blanc (Vintage) ===========================
    Pour revenir au menu clair : supprimer ce bloc jusqu'à « FIN ESSAI ».
+   Couleurs en variables, réglables dans le dialkit (touche D) :
    - fond : noir un peu plus profond que la page (sinon il s'y fond), légèrement transparent et flouté, sans filet
-   - intitulés : faux blanc ; page en cours et survol : pastille faux blanc à 14 % (elle glisse d'un intitulé à l'autre)
-   - Book now : bouton plein faux blanc, texte noir ; au survol il passe au sable */
-.site-nav {
-  --nav-bg: color-mix(in srgb, var(--palette-night) 60%, #000);
-  background: color-mix(in srgb, var(--nav-bg) 90%, transparent);
+   - intitulés : la couleur du fond de Book now (sable) ; page en cours : pastille de la couleur des intitulés à 14 % ; au survol, la pastille (qui glisse d'un intitulé à l'autre) prend la couleur de Book now
+   - Book now (à part, en haut à droite) : bouton plein de la couleur des titres du héros (sable), texte noir ; au survol il passe au faux blanc
+     (le bouton « Check availability » de la page Villas suit les mêmes couleurs) */
+:root {
+  --nav-bg: #111111; --nav-bg-opacity: 40%;
+  --nav-text: var(--nav-book-bg);   /* intitulés : la couleur du fond de Book now (sable) */
+  --nav-book-bg: var(--palette-sand); --nav-book-text: var(--palette-night); --nav-book-hover: var(--palette-sand);   /* survol : même sable (réglé au dialkit le 18/12) */
 }
+.site-nav { background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent); }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .site-nav { background: var(--nav-bg); } }
-.site-nav a { color: var(--palette-vintage); }
-.site-nav a[aria-current="page"],
-.site-nav .nav-indicator { background: color-mix(in srgb, var(--palette-vintage) 14%, transparent); }
-.site-nav.has-indicator a[aria-current="page"] { background: transparent; }
-.site-nav a[href="book-now.html"],
-.site-nav.has-indicator a[href="book-now.html"][aria-current="page"] { background: var(--palette-vintage); color: var(--palette-night); }
-.site-nav a[href="book-now.html"]:hover,
-.site-nav a[href="book-now.html"]:focus-visible { background: var(--palette-sand); }
-.site-nav a:focus-visible { outline-color: var(--palette-vintage); }
+.site-nav a { color: var(--nav-text); }
+/* page en cours : sa propre pastille, couleur du fond de la page à 100 %, intitulé dans la couleur des autres ; elle reste en place pendant le survol */
+:root { --nav-current-bg: var(--palette-night); --nav-current-text: var(--nav-text); }
+.site-nav a[aria-current="page"]:not(.nav-book-in) { background: var(--nav-current-bg); color: var(--nav-current-text); }
+.site-nav .nav-indicator { background: var(--nav-hover-bg); }
+/* Book now : à part, en haut à droite, même hauteur et mêmes coins que la barre du menu ; couleur des titres du héros (sable) */
+.nav-book { position: fixed; z-index: var(--z-menu); top: var(--space-6); right: var(--gutter); display: flex; align-items: center; height: 50px;
+            padding: 0 var(--space-6); border-radius: var(--radius-card);   /* « Book your stay » : comme le fond du menu (même hauteur, même couleur, même flou), texte beige */
+            background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent); color: var(--nav-text);
+            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+            font-size: var(--label); line-height: var(--label-leading); white-space: nowrap;
+            transition: background-color var(--duration-hover), translate var(--duration-slide) var(--ease-standard), opacity var(--duration-short) ease; }
+.nav-book:hover, .nav-book:focus-visible { background: var(--nav-hover-bg); }   /* survol : la couleur de la pastille du menu */
+.nav-book:focus-visible { outline: 1px solid var(--nav-text); outline-offset: var(--space-1); }
+/* téléphone : « Book now » entre dans le menu (dernier intitulé, fond sable) ; le bouton à part est caché. Ordinateur : l'inverse */
+.site-nav .nav-book-in { display: none; }
+@media (max-width: 810px) {
+  .nav-book { display: none; }
+  .site-nav .nav-book-in, .site-nav.has-indicator .nav-book-in[aria-current="page"] {
+    display: block; padding-inline: var(--space-3); background: var(--nav-book-bg); color: var(--nav-book-text); }
+  .site-nav .nav-book-in:hover, .site-nav .nav-book-in:focus-visible { background: var(--nav-book-hover); }
+}
+.site-nav a:focus-visible { outline-color: var(--nav-text); }
+/* survol (et focus clavier) d'un intitulé : la pastille qui glisse prend la couleur de Book now, l'intitulé son texte ;
+   hors survol, la pastille de la page en cours reste discrète */
+.site-nav a { transition: background-color var(--duration-hover), color var(--duration-hover); }
+.site-nav .nav-indicator { transition: left var(--duration-slide) var(--ease-standard), width var(--duration-slide) var(--ease-standard),
+                                       opacity var(--duration-short) ease, background-color var(--duration-hover); }
+:root { --nav-hover-bg: var(--palette-night); --nav-hover-text: var(--nav-text); }   /* survol : le noir du fond de la page ; l'intitulé ne change pas */
+/* effet au survol : une pastille couleur du fond de la page glisse sous l'intitulé survolé ; les intitulés gardent leur couleur.
+   Autres effets à essayer dans le dialkit (data-nav-hover sur <html>) */
+.site-nav:has(a:hover) .nav-indicator, .site-nav:has(a:focus-visible) .nav-indicator { background: var(--nav-hover-bg); }
+.site-nav a:not(.nav-book-in):not([aria-current="page"]):is(:hover, :focus-visible) { color: var(--nav-hover-text); }
+[data-nav-hover="discrete"] .site-nav .nav-indicator { background: color-mix(in srgb, var(--nav-text) 26%, transparent); }
+[data-nav-hover="discrete"] .site-nav a:not(.nav-book-in):not([aria-current="page"]):is(:hover, :focus-visible) { color: var(--nav-text); }
+:is([data-nav-hover="souligne"], [data-nav-hover="attenue"], [data-nav-hover="aucun"]) .site-nav .nav-indicator { opacity: 0 !important; }   /* pas de pastille au survol */
+[data-nav-hover="souligne"] .site-nav a:not(.nav-book-in) { text-decoration: underline 1px transparent; text-underline-offset: 5px; transition: text-decoration-color var(--duration-hover); }
+[data-nav-hover="souligne"] .site-nav a:not(.nav-book-in):is(:hover, :focus-visible) { text-decoration-color: currentColor; }
+[data-nav-hover="attenue"] .site-nav a { transition: opacity var(--duration-hover); }
+[data-nav-hover="attenue"] .site-nav:has(a:hover) a:not(:hover):not(.nav-book-in) { opacity: .4; }
+@media (prefers-reduced-motion: reduce) { .site-nav .nav-indicator { transition: none; } }
+/* au footer, le menu et Book now se retirent vers le haut (main.js : .is-retired) ; ils reviennent si on y arrive au clavier */
+.site-nav { transition: translate var(--duration-slide) var(--ease-standard), opacity var(--duration-short) ease; }
+.site-nav.is-retired, .nav-book.is-retired { translate: 0 calc(-100% - var(--space-8)); opacity: 0; pointer-events: none; }
+.site-nav.is-retired:focus-within, .nav-book.is-retired:focus-visible { translate: none; opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .site-nav.is-retired, .nav-book.is-retired { translate: none; } }
 /* === FIN ESSAI COULEUR DU MENU === */
 
 /* Accueil, « More Than stay » : trois mots sur une seule ligne — le 1er au bord gauche, le 2e au centre exact de l'écran, le 3e au bord droit.
    La taille baisse juste ce qu'il faut pour tenir : mot du centre + 2 × le plus long des deux autres + écarts
    = 6,3 em en anglais, 8,1 em en français. */
-.display-one-line { font-size: min(var(--display), calc((100vw - 2 * var(--gutter)) / 6.4)); }
+.display-one-line { font-size: min(var(--display), calc((100vw - 2 * var(--gutter)) / 7.05)); }   /* « More Than a stay » : 6,97 em avec les écarts */
 html[lang="fr"] .display-one-line { font-size: min(var(--display), calc((100vw - 2 * var(--gutter)) / 8.25)); }
 .display-one-line .display-line { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: .2em; }
 .display-one-line .display-line > :first-child { justify-self: start; }
@@ -720,13 +804,11 @@ html[lang="id"] .site-nav a[href="index.html"]     { width: 81px; }
 html[lang="id"] .site-nav a[href="villa.html"]     { width: 52px; }
 html[lang="id"] .site-nav a[href="manifeste.html"] { width: 90px; }
 html[lang="id"] .site-nav a[href="journal.html"]   { width: 65px; }
-html[lang="id"] .site-nav a[href="book-now.html"]  { width: 65px; }
 @media (max-width: 809px) {
   html[lang="id"] .site-nav a[href="index.html"]     { width: 64px; }
   html[lang="id"] .site-nav a[href="villa.html"]     { width: 39px; }
   html[lang="id"] .site-nav a[href="manifeste.html"] { width: 72px; }
   html[lang="id"] .site-nav a[href="journal.html"]   { width: 50px; }
-  html[lang="id"] .site-nav a[href="book-now.html"]  { width: 50px; }
 }
 html[lang="id"] .display-one-line { font-size: min(var(--display), calc((100vw - 2 * var(--gutter)) / 9.35)); }
 
@@ -741,13 +823,574 @@ html[lang="id"] .display-one-line { font-size: min(var(--display), calc((100vw -
 @media (max-width: 810px) { .collage #waves-dont-care { width: 52%; } }
 
 /* Villa, « Escape in Balangan, Uluwatu » : « Uluwatu » au centre exact de la ligne, la photo du surfeur au bord droit */
-.display-line.photo-right { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 0; align-items: center; }   /* sans écart : la photo garde ses 60 px sur téléphone */
-.display-line.photo-right > :first-child { grid-column: 2; }
-.display-line.photo-right > :last-child { grid-column: 3; justify-self: end; }
+.display-line.photo-right, .display-line.center-end { display: grid; grid-template-columns: 1fr auto 1fr; column-gap: 0; align-items: center; }   /* sans écart : la photo garde ses 60 px sur téléphone */
+.display-line.photo-right > :first-child, .display-line.center-end > :first-child { grid-column: 2; }   /* center-end : un mot au centre, un à droite (accueil, « a stay ») */
+.display-line.photo-right > :last-child, .display-line.center-end > :last-child { grid-column: 3; justify-self: end; }
 @media (max-width: 380px) {   /* petits téléphones : pas la place de centrer, « Uluwatu » à gauche et la photo à droite */
   .display-line.photo-right { display: flex; justify-content: space-between; column-gap: var(--space-3); }
 }
 
 /* carte vidéo : s'efface quand le footer arrive à sa hauteur (main.js), comme la barre du bas se retire */
-.video-card { transition: opacity var(--duration-short), transform var(--duration-short) var(--ease-standard), visibility 0s; }
+.video-card { transition: opacity var(--duration-short), transform var(--duration-short) var(--ease-standard), visibility 0s, translate 1.4s var(--ease-page); will-change: translate; }   /* descente / remontée quand la barre du bas se cache : la courbe des transitions de page (lent au départ et à l'arrivée), plus longue (18/12) */
+/* dès qu'on défile, la barre du bas (date, heure, lieu) se retire : la carte vidéo descend doucement dans sa place,
+   à la même distance du bas que du bord gauche ; elle remonte quand la barre revient (en haut de page, au footer) (18/12) */
+html:has(.bottom-bar.is-hidden) .video-card { translate: 0 calc(59px - var(--gutter)); }
 .video-card.is-away { opacity: 0; transform: translateY(var(--space-3)); visibility: hidden; pointer-events: none; transition-delay: 0s, 0s, var(--duration-short); }
+
+/* Accueil : collage de 5 photos (3 maisons, 2 du Journal) à la place des trois maisons, puis « Book your stay » et sa mention */
+.collage-home { margin-top: var(--space-60); padding-bottom: var(--space-8); }   /* la place de la dernière légende */
+.features + .collage-home { margin-top: var(--space-30); }   /* « More than a stay » et ses points juste avant les photos : 120 px sous les points + 120 px = 240 px, comme avant */
+.cta-stay, .booking-wrap { --cta-gap: clamp(200px, 25vw, 360px); }
+.cta-stay { display: flex; justify-content: center; padding-top: calc(var(--cta-gap) - var(--space-8) + 30px); padding-bottom: var(--cta-gap); }   /* grand espace, le même au-dessus (après la légende) et au-dessous */
+.cta-stay + .section { padding-top: 0; }
+/* accueil : le module de réservation prend le grand espace après les photos, « Book your stay » le suit de près */
+.booking-wrap.is-standalone:has(+ .cta-stay) { padding-top: calc(var(--cta-gap) - var(--space-8) + 30px); }
+.booking-wrap.is-standalone + .cta-stay { padding-top: var(--space-6); }   /* accueil : la mention (prix, durées) juste sous le module, sans bouton */
+.booking-wrap.is-standalone + .cta-stay .label { text-align: center; }
+/* prix qui défile (main.js) : roupies → dollars australiens → euros, lettre par lettre : les anciennes lettres montent et s'effacent
+   une à une, les nouvelles arrivent du dessous une à une (24 ms d'écart, 0,75 s chacune) ; la largeur de la phrase suit */
+.price { display: inline-block; position: relative; vertical-align: bottom; overflow: clip; overflow-clip-margin: 2px; white-space: nowrap;
+         transition: width .9s var(--ease-out-quint); }
+.price-in { display: inline-block; }
+.price-in.is-out { position: absolute; left: 0; top: 0; }
+.pc { display: inline-block; transition: transform .75s var(--ease-out-quint) calc(var(--i) * 24ms), opacity .6s ease calc(var(--i) * 24ms); }
+.price-in.is-in .pc { transform: translateY(105%); opacity: 0; transition: none; }
+.price-in.is-out .pc { transform: translateY(-105%); opacity: 0; }
+/* page Villas : la mention est suivie des maisons, dont la photo est centrée dans 1 160 px de haut (210 px au-dessus) ;
+   on retire ces 210 px pour garder le même grand espace que sur l'accueil (mention → élément suivant) */
+@media (min-width: 1201px) { .cta-stay:has(+ .villa) { padding-bottom: calc(var(--cta-gap) - (1160px - 740px) / 2); } }
+@media (max-width: 1200px) { .cta-stay + .villa { padding-top: 0; } }   /* tablette, mobile : le grand espace de la mention suffit, comme sur l'accueil */
+@media (max-width: 810px) { .booking-wrap.is-standalone:has(+ .cta-stay) { padding-top: var(--cta-gap); } }
+@media (max-width: 810px) {
+  .collage-home { margin-top: var(--space-30); padding-bottom: 0; }
+  .collage-home figure { margin-bottom: var(--space-25); }   /* plus d'air entre les photos que dans le Journal */
+  .collage-home figure:last-child { margin-bottom: 0; }
+  .cta-stay { padding-top: var(--cta-gap); }
+}
+
+/* Bande de photos qui défile : le même grand espace au-dessus et au-dessous (520 px, 320 sur téléphone),
+   quel que soit le bloc d'avant ; au-dessous, c'est le pied de page (ou la FAQ qui suit) */
+.strip:not(.strip-faq) { --strip-gap: calc(var(--space-60) + var(--space-70)); padding-top: var(--strip-gap); }
+main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
+@media (max-width: 810px) {
+  .strip:not(.strip-faq) { --strip-gap: calc(var(--space-30) + var(--space-50)); }
+}
+
+/* Book now : le QR WhatsApp en carte claire, comme sur Career */
+.qr-block:has(.qr-card-code) { gap: var(--space-3); }
+/* Bande de photos suivie d'une FAQ (Book now, maisons) : même espace dessous que dessus */
+.strip:not(.strip-faq) + .faq { padding-top: 0; }
+.strip:not(.strip-faq):has(+ .faq) { padding-bottom: calc(var(--strip-gap) - 25px); }   /* 25 px : le haut de la première question */
+/* Manifeste : la bande suit de près le logo « Rumah Kasih » au-dessus */
+.strip.strip-close { padding-top: var(--space-40); }
+@media (max-width: 810px) { .strip.strip-close { padding-top: var(--space-25); } }
+
+/* Sons (js/sons.js) : bouton « Sound » dans la barre du bas, 4 petites barres qui ondulent quand le son est actif */
+.bar-sound { pointer-events: auto; display: inline-flex; align-items: center; gap: var(--space-2); padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; transition: opacity var(--duration-short); }
+.bar-sound:hover { opacity: .6; }
+.bottom-bar.is-hidden .bar-sound { pointer-events: none; }
+.bar-sound-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 10px; }
+.bar-sound-bars i { width: 2px; height: 2px; background: currentColor; transition: height var(--duration-short); }
+.bar-sound.is-on .bar-sound-bars i { animation: son-barre 1.1s ease-in-out infinite alternate; }
+.bar-sound.is-on .bar-sound-bars i:nth-child(2) { animation-delay: -.4s; }
+.bar-sound.is-on .bar-sound-bars i:nth-child(3) { animation-delay: -.8s; }
+.bar-sound.is-on .bar-sound-bars i:nth-child(4) { animation-delay: -.2s; }
+.bar-sound:not(.is-on) .bar-sound-label { text-decoration: line-through; text-decoration-thickness: 1px; }
+@keyframes son-barre { from { height: 2px; } to { height: 10px; } }
+@media (prefers-reduced-motion: reduce) { .bar-sound.is-on .bar-sound-bars i { animation: none; height: 7px; } }
+@media (max-width: 810px) {
+  .bar-sound-label { display: none; }   /* téléphone : les barres seules (le nom reste lu par les lecteurs d'écran) */
+  .bar-sound { padding: var(--space-2) 0; }
+}
+
+/* Collage : photo montrée en entier, sans recadrage ni parallaxe (accueil, la chambre) ; la case suit le format de la photo */
+.collage .parallax-mask.is-whole > img { inset: 0; height: 100%; }
+
+/* Grain de film qui bouge : photos du collage de l'accueil, petite vidéo du héros et vidéo de « Houses that carry a story ».
+   Le carreau de bruit (--grain) est fabriqué par main.js. Le calque déborde de 128 px de chaque côté et la carte graphique
+   le déplace par pas de pixels entiers (transform, sans redessiner l'image : le scroll reste fluide, pas de lignes).
+   main.js met l'animation en pause quand le visuel est hors de l'écran (.is-grain-off). Réglages : panneau dialkit (touche D). */
+.grain-layer { pointer-events: none; overflow: hidden; z-index: 1; }
+.collage-home .parallax-mask::after,
+.grain-layer::after {
+  content: ""; position: absolute; inset: -128px; z-index: 1; pointer-events: none;
+  background-image: var(--grain, none); background-size: var(--grain-size, 128px) var(--grain-size, 128px);
+  opacity: var(--grain-opacity, .16); mix-blend-mode: soft-light;   /* soft-light (18/12, avant overlay) : le grain ne change ni la lumière ni le contraste des photos */
+  will-change: transform;
+  animation: grain var(--grain-dur, 2.5s) steps(1) infinite;
+}
+.collage-home .parallax-mask.is-grain-off::after,
+.grain-layer.is-grain-off::after { animation-play-state: paused; will-change: auto; }
+/* Villas (18/12) : le même grain sur les vues (Exterior…) et sur les photos des trois maisons ; les boutons des vues restent au-dessus */
+.views > .grain-layer, .villa-photo > .grain-layer, .hero-house-photo > .grain-layer, .grain-frame > .grain-layer { position: absolute; inset: 0; }
+/* pages Rumah (18/12) : grain sur toutes les photos des maisons ; .grain-frame entoure l'image d'une paire (la légende reste hors du grain) */
+.grain-frame { position: relative; display: block; overflow: hidden; border-radius: var(--radius-photo); }
+.grain-frame img { display: block; width: 100%; }
+.views .views-nav { z-index: 2; }
+@keyframes grain {
+  0%   { transform: translate3d(0, 0, 0); }
+  10%  { transform: translate3d(-37px, 53px, 0); }
+  20%  { transform: translate3d(91px, -17px, 0); }
+  30%  { transform: translate3d(-64px, -88px, 0); }
+  40%  { transform: translate3d(23px, 71px, 0); }
+  50%  { transform: translate3d(112px, 9px, 0); }
+  60%  { transform: translate3d(-9px, -45px, 0); }
+  70%  { transform: translate3d(58px, 96px, 0); }
+  80%  { transform: translate3d(-101px, 34px, 0); }
+  90%  { transform: translate3d(44px, -73px, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .collage-home .parallax-mask::after, .grain-layer::after { animation: none; } }
+
+/* Villas : la photo de la chambre sous le héros (à la place de la bande de photos), entière, coins arrondis */
+.villa-room { padding-top: var(--space-20); padding-bottom: var(--space-20); }
+.villa-room .full-photo { border-radius: var(--radius-photo); }
+.villa-room { padding-top: var(--section); }   /* sous « Book your stay » de « 100 years of history » : grand espace au-dessus */
+.villa-room .full-photo img { inset: 0; height: 100%; }
+/* film « The Endless Uluwatu » en tête de page : même cadre que la photo ; lecteur intégré (sans layer) :
+   bouton « Play » au style de Book now, au centre avant le départ ; sous l'image, la ligne du lecteur plein écran */
+.villa-film { padding-top: var(--space-20); padding-bottom: var(--space-20); }
+.villa-film + .section { padding-top: calc(var(--section) - var(--space-20)); }   /* « Three houses to stay » remonté de 80 px sous le film (18/12) */
+.villa-film-frame { border-radius: var(--radius-photo); background: var(--night-deep); }
+.villa-film-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+.villa-film-start { position: absolute; inset: 0; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer;
+                    transition: opacity .8s cubic-bezier(.65, 0, .35, 1) .35s; }   /* pause : « Play » revient en douceur, juste après le départ de la ligne du lecteur (18/12) */
+.villa-film-start:focus-visible { outline: 1px solid var(--palette-sand); outline-offset: calc(var(--space-2) * -1); }
+.villa-film-play { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: flex; align-items: center; height: 50px;   /* comme Book now */
+                   padding: 0 var(--space-6); border-radius: var(--radius-card); color: var(--palette-white);
+                   background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent);   /* même fond que la pastille lecture de la carte vidéo : noir translucide et flouté, « Play » en blanc (18/12) */
+                   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+                   font-size: var(--label); line-height: var(--label-leading); white-space: nowrap; transition: background-color var(--duration-hover), color var(--duration-hover); }
+.villa-film-play:hover, .villa-film-start:focus-visible .villa-film-play { background: var(--palette-white); color: var(--palette-night); }   /* il s'allume en blanc seulement quand la souris est sur le bouton (un clic n'importe où sur l'image lance toujours la vidéo) */
+@media (max-width: 810px) { .villa-film-play { height: 44px; padding: 0 var(--space-4); font-size: var(--label-compact); } }
+.villa-film.is-started .villa-film-start { opacity: 0; pointer-events: none; transition: opacity var(--duration-short); }   /* lecture : il disparaît tout de suite */
+.villa-film .player-ui { visibility: hidden; opacity: 0; translate: 0 calc(var(--space-3) * -1); margin-top: var(--space-6);
+                         transition: opacity .9s cubic-bezier(.65, 0, .35, 1), translate .9s cubic-bezier(.65, 0, .35, 1), visibility 0s .9s; }   /* pause : la ligne s'efface lentement en remontant un peu (18/12) */   /* la ligne du lecteur n'apparaît qu'après « Play » (place gardée : rien ne saute) (18/12) */
+.villa-film.is-started .player-ui { visibility: visible; opacity: 1; translate: none; transition: opacity .6s var(--ease-page), translate .6s var(--ease-page), visibility 0s; }
+.villa-film.is-playing .player-play .icon-play, .villa-film.is-muted .player-sound .icon-sound { display: none; }
+.villa-film.is-playing .player-play .icon-pause, .villa-film.is-muted .player-sound .icon-muted { display: block; }
+/* plein écran des lecteurs (18/12) : le lecteur entier passe en plein écran (main.js) ; la vidéo occupe tout l'écran
+   et la ligne de commandes passe par-dessus, en bas, sur un léger dégradé sombre */
+.villa-film:fullscreen, .player-body:fullscreen { display: block; position: relative; box-sizing: border-box; width: 100%; height: 100%; max-width: none;
+  margin: 0; padding: 0; background: #000; }
+.villa-film:fullscreen .villa-film-frame, .player-body:fullscreen .player-frame { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0;
+  aspect-ratio: auto; border-radius: 0; clip-path: none; background: #000; }
+.villa-film:fullscreen video, .player-body:fullscreen video { object-fit: contain; }
+.villa-film:fullscreen::after, .player-body:fullscreen::after { content: ""; position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 160px;
+  background: linear-gradient(to bottom, transparent, rgb(0 0 0 / .55)); pointer-events: none; }
+.villa-film:fullscreen .player-ui, .player-body:fullscreen .player-ui { position: absolute; z-index: 2; left: var(--gutter); right: var(--gutter); bottom: var(--space-8); margin: 0; }
+
+/* Book now : le QR code au centre de la page, au-dessus de « Book your stay » */
+.qr-block.qr-block-top { margin: 0 auto var(--space-40); }
+@media (max-width: 810px) { .qr-block.qr-block-top { margin: 0 auto var(--space-25); } }
+/* Book now : le QR WhatsApp dans le héros, en haut à droite, sous « Book your stay » (un peu plus bas) et plus petit (18/12) */
+.qr-block.qr-block-hero { position: absolute; z-index: 2; top: calc(var(--space-6) + 50px + var(--space-15)); right: var(--gutter); width: 200px; margin: 0; }
+.qr-block-hero .qr-card-code { width: 200px; padding: 16px; }
+@media (max-width: 810px) {
+  .qr-block.qr-block-hero { top: calc(var(--space-6) + 44px + var(--space-6)); width: 130px; }
+  .qr-block-hero .qr-card-code { width: 130px; padding: 11px; }
+}
+
+
+/* Villas : module de réservation sous la photo de la chambre (d'après rumah-hujan.com), en Futura seulement.
+   Une barre fine sur ordinateur (cases séparées par un trait), empilée sur mobile. Calendrier façon Airbnb :
+   deux mois, arrivée puis départ, séjour surligné. « Check availability » → WhatsApp (main.js) */
+/* posé sur la photo, à 80 px de son bas ; le message (dates manquantes) passe juste dessous, sur la photo */
+.villa-room { position: relative; }
+.booking-wrap { position: absolute; z-index: 5; left: var(--gutter); right: var(--gutter); bottom: calc(var(--space-20) + var(--space-20));
+                --grid-col: calc((100% - (var(--grid-columns) - 1) * var(--grid-gap)) / var(--grid-columns)); }
+.booking-wrap .booking-status { position: absolute; left: 0; right: 0; top: 100%; color: var(--palette-vintage); text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
+/* sur la photo : plaque noire comme le fond de la page, translucide et floutée, sans liseré */
+@media (min-width: 811px) {
+  .booking-wrap .booking { border: 0; background: color-mix(in srgb, var(--palette-night) 85%, transparent);
+                           -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%); }
+}
+/* pages des maisons : le module seul, sur le fond de la page, entre les dernières photos et « Stay features » ; il garde son liseré */
+.booking-wrap.is-standalone { position: relative; inset: auto; padding-top: var(--space-30); }   /* relative (sans décalage : inset auto) + z-index 5 : le menu des voyageurs et le calendrier passent par-dessus la phrase du prix */
+.booking-wrap.is-standalone .booking { border: 0; box-shadow: none;   /* sur le fond de la page : le fond du menu, sans liseré */
+  background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%); }
+.booking-wrap.is-standalone .booking-status { position: static; color: var(--sand-50); text-shadow: none; }
+/* calendrier ou menu des voyageurs ouvert : le module passe au premier plan, par-dessus le prix et les photos qui suivent (18/12) */
+.booking-wrap:has(.booking-calendar:not([hidden]), .booking-menu:not([hidden])) { z-index: 20; }
+/* 6 colonnes de la grille (sur 12), centrées */
+.booking, .booking-status { width: calc(6 * var(--grid-col) + 5 * var(--grid-gap)); margin-inline: auto; }
+.booking-status { text-align: center; }
+.booking { position: relative; display: grid; grid-template-columns: 1fr auto auto; align-items: stretch;   /* repère du calendrier */
+           border: 1px solid var(--sand-20); border-radius: var(--radius-photo); font-family: var(--font-body); }
+.booking-dates { display: grid; grid-template-columns: 1fr 1fr; }
+.booking-dates .booking-field { padding-inline: var(--space-4); }   /* un peu plus serré : la case Voyageurs s'élargit, « Choisir une date » tient entier */
+.booking-field { all: unset; box-sizing: border-box; position: relative; display: flex; flex-direction: column; justify-content: center; gap: var(--space-2);
+                 min-width: 0; padding: var(--space-4) var(--space-5); cursor: pointer; transition: background-color var(--duration-hover); }
+/* séparateurs : de courts filets verticaux, de la hauteur du bouton (et du bloc « GUESTS / 1 adult »), centrés, pas sur toute la hauteur (18/12) */
+.booking { --booking-sep: 38px; }
+.booking-date + .booking-date::before, .booking-guests::before, .booking-guests::after {
+  content: ""; position: absolute; top: 50%; width: 1px; height: var(--booking-sep); translate: 0 -50%; background: var(--sand-20); pointer-events: none; }
+.booking-date + .booking-date::before, .booking-guests::before { left: 0; }
+.booking-guests::after { right: 0; }
+.booking-field { transition: background-color var(--duration-hover), color var(--duration-hover); }
+/* survol, focus, case ouverte : c'est le texte qui s'allume (intitulé et valeur en beige plein), pas le fond (18/12) */
+.booking-label, .booking-value { transition: color var(--duration-hover); }
+.booking-field:is(:hover, :focus-within, [aria-expanded="true"]) .booking-label,
+.booking-field:is(:hover, :focus-within, [aria-expanded="true"]) .booking-value.is-empty { color: var(--sand); }
+/* la case « Check-in » (la 1re) suit l'arrondi du module : coins haut et bas à gauche (contour du clavier) */
+.booking-dates .booking-field:first-child { border-radius: var(--radius-photo) 0 0 var(--radius-photo); }
+@media (max-width: 1399px) { .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) 0 0 0; } }   /* dates sur une ligne au-dessus du reste : coin haut gauche */
+@media (max-width: 810px) { .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) var(--radius-photo) 0 0; } }   /* mobile : « Check-in » en haut, sur toute la largeur */
+.booking-field:focus-visible, .booking-field:has(> input:focus-visible) { outline: 1px solid var(--sand); outline-offset: -1px; }
+.booking-date[aria-expanded="true"]::after { content: ""; position: absolute; left: var(--space-5); right: var(--space-5); bottom: -1px; height: 1px; background: var(--sand); }
+.booking-label { font-family: var(--font-strong); font-weight: var(--font-strong-weight); font-size: 11px; line-height: 1; letter-spacing: .14em;
+                 text-transform: uppercase; color: var(--sand-50); }
+.booking-value { font-size: var(--text); line-height: var(--label-leading); color: var(--sand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.booking-value.is-empty { color: var(--sand-50); }
+.booking-field.is-missing .booking-value { color: var(--sand); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+/* voyageurs : menu déroulant (1 ou 2 adultes), aligné à gauche comme les dates, séparé du bouton par un trait */
+.booking-guests { position: relative; display: flex; min-width: 186px; }
+.booking-guests-toggle { flex: 1; padding-right: var(--space-12); }
+.booking-guests-toggle[aria-expanded="true"] .booking-label { color: var(--sand); }
+.booking-chevron { position: absolute; right: var(--space-5); top: 50%; width: 6px; height: 6px; margin-top: -5px;
+                   border-right: 1px solid var(--sand); border-bottom: 1px solid var(--sand); transform: rotate(45deg); transition: transform var(--duration-hover); }
+[aria-expanded="true"] > .booking-chevron { transform: translateY(3px) rotate(-135deg); }
+.booking-menu { position: absolute; z-index: 30; top: calc(100% + var(--space-3)); left: -1px; min-width: calc(100% + 2px); box-sizing: border-box; margin: 0;
+                padding: var(--space-2); list-style: none; background: var(--night-deep); border-radius: var(--radius-photo); }   /* sans liseré ni ombre, comme le calendrier */
+.booking-menu li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-3) var(--space-3);
+                   border-radius: var(--radius); font-size: var(--text); line-height: var(--label-leading); white-space: nowrap; cursor: pointer; transition: background-color var(--duration-hover); }
+.booking-menu li:hover, .booking-menu li:focus { background: var(--sand-05); outline: none; }
+/* 2 adultes : le supplément de 10 % à côté du nombre (menu et case), en plus discret (18/12) */
+.booking-extra { margin-left: var(--space-2); color: var(--sand-50); }
+.booking-menu li .booking-extra { margin-right: auto; margin-left: calc(var(--space-2) - var(--space-6)); }
+.booking-menu li:focus-visible { outline: 1px solid var(--sand); outline-offset: -1px; }
+.booking-menu li[aria-selected="true"]::after { content: ""; width: 9px; height: 5px; margin-top: -3px; border-left: 1px solid var(--sand); border-bottom: 1px solid var(--sand); transform: rotate(-45deg); }
+/* même bouton que « Book now » du menu : mêmes couleurs (variables --nav-book-*), 42 px de haut */
+.booking-submit { align-self: center; margin: 0 var(--space-4); height: var(--booking-sep); padding: 0 var(--space-6); box-sizing: border-box;   /* même hauteur que les filets et que « GUESTS / 1 adult » */
+                  background: var(--nav-book-bg); color: var(--nav-book-text); border-radius: var(--radius);
+                  font-size: var(--label); line-height: var(--label-leading); transition: background-color var(--duration-hover); }
+.booking-submit:hover, .booking-submit:focus-visible { opacity: 1; background: var(--nav-book-hover); }
+/* boutons du module : sans la bordure ni la police du navigateur, même police et même interlettrage que le menu */
+.booking .btn { -webkit-appearance: none; appearance: none; border: 0; font-family: var(--font-body); font-weight: 400; letter-spacing: inherit; cursor: pointer; }
+.booking-status { min-height: var(--label-leading); margin-top: var(--space-3); color: var(--sand-50); }
+.booking-status:empty { visibility: hidden; }
+
+/* calendrier */
+.booking-calendar { position: absolute; z-index: 30; top: calc(100% + var(--space-3)); left: 50%; transform: translateX(-50%); box-sizing: border-box;
+                    width: max(100%, min(640px, 100vw - 2 * var(--gutter)));   /* la largeur de tout le module (dates, voyageurs, bouton), centré dessous ; 640 px au moins pour deux mois */
+                    padding: var(--space-6) var(--space-8) var(--space-5); background: var(--night-deep);
+                    border-radius: var(--radius-photo); }   /* sans liseré ni ombre */
+.booking-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-4); }
+.booking-cal-title { font-size: var(--label); line-height: var(--label-leading); }
+.booking-cal-nav { display: flex; gap: var(--space-2); }
+.booking-cal-nav button { all: unset; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--sand-20); border-radius: 50%;
+                          cursor: pointer; transition: border-color var(--duration-hover), opacity var(--duration-hover); }
+.booking-cal-nav button span { width: 6px; height: 6px; border-left: 1px solid var(--sand); border-bottom: 1px solid var(--sand); transform: translateX(1px) rotate(45deg); }
+.booking-cal-nav [data-booking-month="1"] span { transform: translateX(-1px) rotate(-135deg); }
+.booking-cal-nav button:hover { border-color: var(--sand); }
+.booking-cal-nav button:disabled { opacity: .3; cursor: default; border-color: var(--sand-20); }
+.booking-cal-nav button:focus-visible { outline: 1px solid var(--sand); outline-offset: 2px; }
+.booking-months { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-10); }
+.booking-month-name { margin-bottom: var(--space-3); text-align: center; font-family: var(--font-strong); font-weight: var(--font-strong-weight); font-size: var(--label); line-height: var(--label-leading); }
+.booking-month-name::first-letter { text-transform: uppercase; }
+.booking-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; }
+.booking-dow { padding-bottom: var(--space-2); text-align: center; font-size: 11px; line-height: 1; letter-spacing: .1em; text-transform: uppercase; color: var(--sand-50); }
+.booking-day { position: relative; display: grid; place-items: center; height: 44px; }
+.booking-day button { all: unset; position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+                      border: 1px solid transparent; font-size: var(--small); color: var(--sand); cursor: pointer; transition: border-color .15s; }
+.booking-day button:hover:not(:disabled), .booking-day button:focus-visible { border-color: var(--sand); outline: none; }
+.booking-day button:disabled { color: var(--sand-20); text-decoration: line-through; text-decoration-thickness: 1px; cursor: default; }
+.booking-day.is-today button { font-family: var(--font-strong); font-weight: var(--font-strong-weight); }
+.booking-day.is-range::before, .booking-day.is-start::before, .booking-day.is-end::before { content: ""; position: absolute; top: 0; bottom: 0; background: var(--sand-10); }
+.booking-day.is-range::before { left: 0; right: 0; }
+.booking-day.is-start::before { left: 50%; right: 0; }
+.booking-day.is-end::before { left: 0; right: 50%; }
+.booking-day.is-start.is-end::before { display: none; }
+.booking-day.is-start button, .booking-day.is-end button { background: var(--sand); color: var(--night); font-family: var(--font-strong); font-weight: var(--font-strong-weight); }
+.is-calendar-open .video-card { opacity: 0; pointer-events: none; }   /* elle passerait sur le calendrier */
+.booking-cal-foot { display: flex; align-items: center; justify-content: space-between; margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--sand-10); }
+.booking-cal-foot .link { all: unset; font-size: var(--label); line-height: var(--label-leading); border-bottom: 1px solid var(--sand-50); cursor: pointer; }
+.booking-cal-foot .link:hover { border-color: var(--sand); }
+.booking-cal-foot .link:focus-visible { outline: 1px solid var(--sand); outline-offset: 2px; }
+
+@media (max-width: 1399px) {   /* 6 colonnes trop étroites pour une seule ligne : les dates au-dessus, voyageurs et bouton en dessous */
+  .booking { grid-template-columns: 1fr auto; }
+  .booking-dates { grid-column: 1 / -1; }
+  .booking-guests { border-top: 1px solid var(--sand-10); }
+  .booking-guests::before { display: none; }   /* les voyageurs commencent la 2e ligne : pas de filet à gauche */
+}
+@media (max-width: 810px) {
+  .booking-wrap { position: static; padding-top: var(--space-10); }   /* mobile : la photo est trop petite, le module passe dessous */
+  .booking-wrap .booking-status { position: static; color: var(--sand-50); text-shadow: none; }
+  .booking-submit { height: 38px; padding-block: 10px; font-size: var(--label-compact); margin: 0 var(--space-4) var(--space-4); }   /* comme « Book now » du menu sur mobile */
+  .booking { grid-template-columns: 1fr; }
+  .booking-dates { grid-template-columns: 1fr; }
+  .booking-date + .booking-date { border-top: 1px solid var(--sand-10); }
+  .booking-date + .booking-date::before, .booking-guests::after { display: none; }   /* tout empilé : des traits horizontaux sur toute la largeur */
+  .booking, .booking-status { width: auto; }
+  .booking-guests { border-right: 0; border-bottom: 1px solid var(--sand-10); }
+  .booking-menu { right: -1px; }
+  .booking-submit { margin-top: var(--space-4); }
+  .booking-calendar { left: -1px; right: -1px; width: auto; transform: none; padding: var(--space-5) var(--space-4) var(--space-4); }
+  .booking-months { grid-template-columns: 1fr; }
+  .booking-months > :nth-child(2) { display: none; }
+  .booking-day { height: 42px; }
+  .booking-day button { width: 40px; height: 40px; }
+}
+
+/* Villas : carte interactive façon samara.com/homes (MapLibre + OpenFreeMap, chargée par main.js à l'approche).
+   8 colonnes de la grille, centrée ; fond clair et chaud avec le relief ; pastilles en Futura posées par main.js */
+.villa-map { --grid-col: calc((100% - (var(--grid-columns) - 1) * var(--grid-gap)) / var(--grid-columns));
+             --map-ink: var(--palette-night); --map-paper: #f5f5f3; --map-label: #63898a; --map-muted: #7d726a; }
+.map-frame { position: relative; width: calc(8 * var(--grid-col) + 7 * var(--grid-gap)); margin-inline: auto; aspect-ratio: 4 / 3;
+             overflow: hidden; border-radius: var(--radius-card); background: var(--map-paper); isolation: isolate; }
+.villa-map .photo-caption { width: calc(8 * var(--grid-col) + 7 * var(--grid-gap)); margin-inline: auto; }
+.map-frame .map-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }   /* plus précis que .maplibregl-map (position: relative) */
+.map-frame.is-ready .map-canvas { opacity: 1; }
+.map-markers { list-style: none; margin: 0; padding: 0; }
+.map-frame:not(.is-ready) .map-markers { display: none; }
+.map-fallback { position: absolute; inset: 0; display: grid; place-items: center; color: var(--map-ink); }
+.maplibregl-ctrl-attrib { font-family: var(--font-body) !important; font-size: 10px !important; background: color-mix(in srgb, var(--map-paper) 70%, transparent) !important; }
+.maplibregl-ctrl-attrib a { color: var(--map-muted) !important; }
+/* bouton « i » des sources : petit et discret, sans rond : un « i » fin, gris (18/12) */
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) { background: none !important; }
+.maplibregl-ctrl-attrib.maplibregl-compact { min-height: 18px !important; }
+.maplibregl-ctrl-attrib-button { width: 18px !important; height: 18px !important; background-color: transparent !important; border-radius: 50% !important; opacity: .7; transition: opacity var(--duration-hover);
+  background-size: 18px 18px !important; background-position: center !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='6.3' r='.8' fill='%237d726a'/%3E%3Cpath d='M10 9v5.4' stroke='%237d726a' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E") !important; }
+.maplibregl-ctrl-attrib-button:hover, .maplibregl-ctrl-attrib-button:focus-visible { opacity: 1; }
+
+/* pastilles */
+.map-pin, .map-area { list-style: none; }   /* main.js les sort de la liste pour les poser sur la carte */
+.map-pin { position: absolute; top: 0; left: 0; font-family: var(--font-body); color: var(--map-ink); }
+.map-pin.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+.map-pin, .map-area { transition: opacity .35s ease, visibility 0s; }
+.map-pill { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-6) var(--space-1) var(--space-1);
+            border-radius: 999px; background: var(--palette-vintage); box-shadow: 0 2px 10px rgb(29 29 29 / .14); cursor: pointer; white-space: nowrap;
+            transition: transform var(--duration-hover) var(--ease-out-quint), box-shadow var(--duration-hover); }
+.map-pill:hover, .map-pin.is-open .map-pill { transform: scale(1.04); box-shadow: 0 4px 18px rgb(29 29 29 / .2); }
+.map-pill:focus-visible { outline: 1px solid var(--map-ink); outline-offset: 2px; }
+.map-pill-dot { display: none; }   /* plus de petit rond avant le nom (18/12) */
+.map-pill:has(.map-pill-dot) { padding-left: var(--space-6); }   /* 24 px à gauche comme à droite (18/12 : plus d'air) */
+.map-pill-photos { display: flex; }
+.map-pill-photos img { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid var(--palette-vintage); }
+.map-pill-photos img + img { margin-left: -14px; }
+.map-pill-text { display: flex; flex-direction: column; padding-block: 3px; }
+.map-pill-title { font-family: var(--font-strong); font-weight: var(--font-strong-weight); font-size: 13px; line-height: 16px; }
+.map-pill-sub { font-size: 12px; line-height: 15px; color: var(--map-muted); }
+.map-home .map-pill { padding-right: var(--space-6); }
+.map-home .map-pill-title { font-size: 14px; }
+/* de loin (zoom < 13,6) : les lieux sont de petits points gris-bleu cerclés de blanc (sans ombre) ; le nom revient au survol, au clic ou au clavier */
+.map-frame.is-compact .map-pin:not(.map-home):not(.is-open):not(:hover):not(:focus-within) .map-pill {
+  width: 14px; height: 14px; padding: 0; gap: 0; border: 0; box-shadow: none;
+  background: radial-gradient(circle, var(--map-poi) 0 2.5px, var(--palette-white) 3px 4px, transparent 4.5px); }   /* point de 5 px gris-bleu, bordure blanche de 1,5 px (18/12) ; la zone de clic garde 14 px */
+.map-frame.is-compact .map-pin:not(.map-home):not(.is-open):not(:hover):not(:focus-within) .map-pill-text { display: none; }
+.map-frame.is-compact .map-pin:not(.map-home):is(:hover, :focus-within, .is-open) { z-index: 3; }   /* le nom déplié passe au-dessus des points voisins */
+/* Rumah Kasih : la 1re photo de l'étiquette est posée sur la maison (l'étiquette s'étend vers la droite) ; « translate » s'ajoute au « transform » de MapLibre */
+.map-pin.map-home { translate: calc(50% - 22px) 0; }
+/* Rumah Kasih : l'étiquette en couleurs inversées (fond du site, texte beige), pour la distinguer des autres lieux */
+.map-home .map-pill { background: var(--palette-night); color: var(--palette-sand); }
+.map-home .map-pill-sub { color: color-mix(in srgb, var(--palette-sand) 70%, transparent); }
+.map-home .map-pill-photos img { border-color: var(--palette-night); }
+.map-home .map-pill:focus-visible { outline-color: var(--palette-night); }
+/* ce qui s'ouvre au clic : une phrase pour un lieu, une fiche avec photo pour Rumah Kasih */
+.map-pill-more, .map-card { position: absolute; left: 50%; bottom: calc(100% + var(--space-2)); transform: translate(-50%, 6px); box-sizing: border-box;
+                            background: var(--palette-vintage); border-radius: var(--radius-card); box-shadow: 0 6px 24px rgb(29 29 29 / .2);
+                            opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s, transform .25s var(--ease-out-quint), visibility 0s .25s; }
+.map-pill-more { width: 220px; margin: 0; padding: var(--space-3) var(--space-4); font-size: 13px; line-height: 1.45; }
+.map-card { width: 260px; padding: var(--space-2) var(--space-2) var(--space-4); }
+.map-card img { display: block; width: 100%; aspect-ratio: 720 / 452; object-fit: cover; border-radius: calc(var(--radius-card) - 3px); }
+.map-card-title { margin: var(--space-3) var(--space-2) 0; font-family: var(--font-strong); font-weight: var(--font-strong-weight); font-size: var(--label); line-height: var(--label-leading); }
+.map-card-text { margin: var(--space-1) var(--space-2) var(--space-3); font-size: 13px; line-height: 1.45; color: var(--map-muted); }
+.map-card .link { margin-inline: var(--space-2); font-size: 13px; color: var(--map-ink); border-bottom-color: var(--map-ink); }
+.map-pin.is-open .map-pill-more, .map-pin.is-open .map-card { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); transition: opacity .25s, transform .25s var(--ease-out-quint), visibility 0s; }
+.map-pin.is-open { z-index: 5; }
+
+/* noms des lieux, en Futura (ceux du fond de carte sont masqués) */
+.map-area { position: absolute; top: 0; left: 0; pointer-events: none; font-family: var(--font-strong); font-weight: var(--font-strong-weight);
+            font-size: 11px; letter-spacing: .18em; text-transform: uppercase; color: var(--map-label); white-space: nowrap;   /* noms : gris-bleu de la carte de référence */
+            text-shadow: 0 0 3px var(--map-paper), 0 0 6px var(--map-paper); }
+.map-area.is-hidden { opacity: 0; visibility: hidden; }
+
+/* boutons : verre clair comme le menu */
+.map-controls { position: absolute; z-index: 2; top: var(--space-5); right: var(--space-5); display: flex; flex-direction: column; gap: var(--space-3); }
+.map-btn { all: unset; position: relative; display: grid; place-items: center; width: 36px; height: 36px; cursor: pointer; color: var(--map-ink); }
+.map-expand, .map-zoom, .map-reset, .map-explore { -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%); }   /* sans ombre (18/12) */
+.map-expand { background: color-mix(in srgb, var(--palette-vintage) var(--glass-tint), transparent); }
+.map-zoom, .map-reset { background: var(--palette-white); }   /* blancs comme le bouton plein écran et les boîtes (18/12) */
+.map-expand { border-radius: 50%; }
+.map-zoom { display: flex; flex-direction: column; border-radius: 18px; }
+.map-zoom .map-btn + .map-btn::before { content: ""; position: absolute; top: 0; left: 10px; right: 10px; height: 1px; background: color-mix(in srgb, var(--map-ink) 15%, transparent); }
+.map-btn:hover { opacity: .65; }
+.map-frame { --map-poi: #6d8494; }   /* gris-bleu léger des points de la carte (18/12) */
+/* survol des boutons blancs (+ / −, Reset, plein écran) : le même gris très léger partout (18/12) */
+:root { --map-hover: color-mix(in srgb, var(--palette-night) 6%, var(--palette-white)); }
+.map-zoom .map-btn { transition: background-color var(--duration-hover); }
+.map-zoom .map-btn:first-child { border-radius: 18px 18px 0 0; }
+.map-zoom .map-btn:last-child { border-radius: 0 0 18px 18px; }
+.map-zoom .map-btn:hover { opacity: 1; background: var(--map-hover); }
+.map-zoom .map-btn:disabled { background: none; }
+.map-btn:focus-visible, .map-reset:focus-visible, .map-explore:focus-visible { outline: 1px solid var(--map-ink); outline-offset: 2px; }
+.map-btn:disabled { opacity: .3; cursor: default; }
+.map-zoom-in span, .map-zoom-out span { position: relative; width: 12px; height: 12px; }
+.map-zoom-in span::before, .map-zoom-out span::before, .map-zoom-in span::after { content: ""; position: absolute; background: currentColor; }
+.map-zoom-in span::before, .map-zoom-out span::before { left: 0; right: 0; top: 50%; height: 1px; margin-top: -.5px; }
+.map-zoom-in span::after { top: 0; bottom: 0; left: 50%; width: 1px; margin-left: -.5px; }
+.map-expand span { position: relative; width: 12px; height: 12px; }
+.map-expand span::before, .map-expand span::after { content: ""; position: absolute; width: 5px; height: 5px; border: 0 solid currentColor; transition: transform var(--duration-hover); }
+.map-expand span::before { top: 0; right: 0; border-top-width: 1px; border-right-width: 1px; }
+.map-expand span::after { bottom: 0; left: 0; border-bottom-width: 1px; border-left-width: 1px; }
+.map-frame.is-expanded .map-expand span::before { transform: translate(-3px, 3px) rotate(180deg); }
+.map-frame.is-expanded .map-expand span::after { transform: translate(3px, -3px) rotate(180deg); }
+.map-reset { all: unset; position: absolute; z-index: 2; top: var(--space-5); left: var(--space-5); height: 36px; padding: 0 var(--space-5); border-radius: 18px;
+             background: var(--palette-white); transition: background-color var(--duration-hover);
+             -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+             font-family: var(--font-body); font-size: 13px; line-height: 36px; color: var(--map-ink); cursor: pointer; }
+.map-reset[hidden] { display: none; }
+.map-reset:hover { background: var(--map-hover); }
+.map-explore { all: unset; -webkit-backdrop-filter: blur(var(--glass-blur)); backdrop-filter: blur(var(--glass-blur)); box-shadow: 0 2px 10px rgb(29 29 29 / .12); position: absolute; z-index: 2; left: 50%; bottom: var(--space-6); transform: translateX(-50%); height: 38px; padding: 0 var(--space-6);
+               border-radius: 19px; background: color-mix(in srgb, var(--palette-night) 55%, transparent); color: var(--palette-vintage);
+               font-family: var(--font-body); font-size: 13px; line-height: 38px; cursor: pointer; transition: background-color var(--duration-hover); }
+.map-explore:hover { background: color-mix(in srgb, var(--palette-night) 75%, transparent); }
+.map-explore-on, .map-explore[aria-pressed="true"] .map-explore-off { display: none; }
+.map-explore[aria-pressed="true"] .map-explore-on { display: inline; }
+.map-reset, .map-explore, .map-btn { -webkit-backdrop-filter: blur(var(--glass-blur)); }
+
+/* agrandie : la carte prend tout l'écran (bouton du haut ou touche Échap pour revenir) */
+.map-frame.is-expanded { position: fixed; z-index: calc(var(--z-player) + 5); inset: var(--space-4); width: auto; aspect-ratio: auto; margin: 0; }
+.has-map-expanded { overflow: hidden; }
+/* page Carte (map.html) : la carte seule, sur tout l'écran sous le menu ; ni barre du bas, ni légende, ni bouton plein écran */
+.page-map .map-page .photo-caption, .page-map .map-expand { display: none; }   /* la barre du bas revient au footer (main.js, 18/12) */
+@media (pointer: fine) { .page-map .map-explore { display: none; } }   /* au doigt, « Explore map » reste : sinon la carte retiendrait le défilement */
+.page-map { --map-inset: calc(var(--space-6) + 50px + var(--space-12)); --map-shift: var(--space-6); }   /* --map-shift : la carte (et le texte) descendent de 24 px, même hauteur */   /* même écart en haut (sous le menu et « Book your stay ») et en bas : carte centrée dans la hauteur */
+/* deux colonnes : à gauche le texte puis le listing des lieux (qui défilent), à droite la carte, fixe pendant le défilement (sticky) ;
+   en bas de la page, la carte s'arrête avec la colonne de gauche et le footer passe dessous */
+.map-split { position: relative; display: grid; grid-template-columns: calc(50% - var(--grid-gap) / 2) 1fr; grid-template-areas: "intro map" "list map";
+             column-gap: var(--grid-gap); padding-right: var(--gutter); }
+.map-split > .villa-map { grid-area: map; margin: 0; padding: calc(var(--map-inset) + var(--map-shift)) 0 calc(var(--map-inset) - var(--map-shift)); }
+.map-page .map-frame { position: sticky; top: calc(var(--map-inset) + var(--map-shift)); height: calc(100svh - 2 * var(--map-inset));
+                       width: auto; aspect-ratio: auto; margin: 0; }   /* la moitié droite de l'écran */
+/* apparition de la carte, comme la vidéo du lecteur : un masque la dévoile de haut en bas, lentement, quand elle est chargée */
+.map-page .map-frame { clip-path: inset(0 0 100% 0 round var(--radius-card)); }
+.map-page .map-frame.is-ready { clip-path: inset(0 0 0 0 round var(--radius-card)); transition: clip-path var(--duration-map-reveal) var(--ease-standard); }   /* lent au départ et à l'arrivée : plus doux */
+.map-page .map-frame .map-canvas { transition: none; }   /* pas de fondu en plus du masque */
+@media (prefers-reduced-motion: reduce) { .map-page .map-frame, .map-page .map-frame.is-ready { clip-path: none; transition: none; } }
+/* la moitié gauche : surtitre, titre, deux paragraphes en haut ; l'adresse en bas, sur la ligne du bas de la carte */
+.map-intro { grid-area: intro; box-sizing: border-box; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-15);
+             padding: calc(var(--map-inset) + var(--map-shift)) var(--space-6) calc(var(--map-inset) - var(--map-shift)) var(--gutter); }   /* surtitre sur le haut de la carte, adresse sur son bas */
+.map-intro .eyebrow { margin-bottom: var(--space-8); }
+/* listing des lieux par catégorie (main.js le remplit) : un titre, puis les lieux en boutons sombres (comme « View in Google Maps ») :
+   le nom, puis en plus discret le type, la distance par la route et le temps en scooter */
+.map-list { grid-area: list; display: flex; flex-direction: column; gap: var(--space-15); padding: var(--space-10) var(--space-6) calc(var(--map-inset) - var(--map-shift)) var(--gutter); }
+.map-cat-title { margin: 0 0 var(--space-5); font-size: var(--label); line-height: var(--label-leading); font-weight: inherit; }
+/* titre de catégorie = bouton (main.js) : ouvre et ferme la boîte en plein écran ; ailleurs, un simple titre */
+.map-cat-toggle { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; cursor: default; }
+.map-cat-toggle:focus-visible { outline: 1px solid var(--palette-night); outline-offset: -2px; border-radius: var(--radius-card); }
+.map-cat-icon { display: none; position: relative; flex: none; width: 24px; height: 24px; border-radius: var(--radius-round); background: color-mix(in srgb, var(--palette-night) 6%, transparent); }
+.map-cat-icon::before, .map-cat-icon::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 1px; background: currentColor; transform: translate(-50%, -50%); transition: transform .55s cubic-bezier(.65, 0, .35, 1); }
+.map-cat-icon::after { transform: translate(-50%, -50%) rotate(90deg); }
+.map-cat.is-open .map-cat-icon::after { transform: translate(-50%, -50%) rotate(0deg); }   /* « + » fermé, « − » ouvert, comme la FAQ */
+.map-cat-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+/* chaque lieu : comme la carte vidéo de l'accueil (fond sombre, vignette à gauche) ; le nom, le type, puis la distance et le temps en scooter */
+.map-place { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: var(--space-4); width: 100%; padding: 6px var(--space-6) 6px 6px;
+             border-radius: var(--radius-card); background: var(--palette-night-deep); color: var(--palette-sand); font-size: var(--label); line-height: var(--label-leading);
+             text-align: left; cursor: pointer; transition: background-color var(--duration-hover), color var(--duration-hover); }
+.map-place-thumb { flex: none; display: grid; place-items: center; width: 70px; height: 53px; overflow: hidden; border-radius: var(--radius); background: var(--sand-10); color: var(--sand-50); }
+.map-place-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.map-place-text { display: flex; flex-direction: column; min-width: 0; }
+.map-place-name, .map-place-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-place-info { margin-top: 2px; font-size: 12px; line-height: 15px; color: color-mix(in srgb, currentColor 60%, transparent); }   /* même taille que « Balangan, Uluwatu » sur la carte (18/12) */
+.map-place:hover, .map-place:focus-visible { background: var(--nav-hover-bg); }
+.map-place:focus-visible { outline: 1px solid var(--palette-sand); outline-offset: var(--space-1); }
+.map-place[aria-pressed="true"] { background: var(--palette-sand); color: var(--palette-night); }   /* le lieu affiché sur la carte */
+.map-title { font-family: var(--font-display);   /* « RUMAH / KASIH » : RUMAH sur toute la largeur de la moitié gauche, sans dépasser la hauteur de l'écran */
+             font-size: max(56px, .75 * min((50vw - var(--grid-gap) / 2 - var(--gutter) - var(--space-6)) / 2.65, (100svh - 2 * var(--map-inset) - 340px) / 2));   /* .75 : un quart plus petit (18/12) */   /* 340 px : paragraphe et adresse */ line-height: var(--display-leading); letter-spacing: var(--display-tracking);
+             margin-bottom: var(--space-10); width: min-content; }   /* sur deux lignes : RUMAH / KASIH */
+html[lang="fr"] .map-title { width: max-content; white-space: nowrap; }   /* « AUTOUR / DE NOUS » : deux lignes (le <br> de la traduction), sans couper « de nous » (18/12) */
+.map-intro .prose { max-width: 34em; }
+.map-address { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-5); font-style: normal; font-size: var(--small); line-height: var(--text-leading); }
+/* arrivée de la page : « Rumah Kasih » lettre par lettre comme les titres des héros (main.js), puis le paragraphe,
+   le nom et l'adresse, WhatsApp et le numéro, enfin « View in Google Maps », l'un après l'autre (--seq = rang) */
+.js .map-seq { opacity: 0; translate: 0 var(--space-5); }
+.js .map-intro:has(.map-title.is-in) .map-seq { opacity: 1; translate: none;
+  transition: opacity var(--duration-reveal) ease calc(.7s + var(--seq) * .18s), translate var(--duration-reveal) var(--ease-reveal) calc(.7s + var(--seq) * .18s); }
+@media (prefers-reduced-motion: reduce) { .js .map-seq { opacity: 1; translate: none; transition: none; } }
+/* « View in Google Maps » : un simple lien, sans fond ni soulignement (18/12) ; souligné seulement au survol, comme les autres liens du site */
+.map-gmaps { display: inline-block; color: var(--palette-sand); font-size: var(--label); line-height: var(--label-leading); white-space: nowrap;
+             text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: transparent;
+             transition: text-decoration-color var(--duration-hover); }
+.map-gmaps:hover { text-decoration-color: currentColor; }
+.map-gmaps:focus-visible { outline: 1px solid currentColor; outline-offset: var(--space-1); }
+.js .map-intro:has(.map-title.is-in) .map-gmaps { transition: opacity var(--duration-reveal) ease calc(.7s + var(--seq) * .18s), translate var(--duration-reveal) var(--ease-reveal) calc(.7s + var(--seq) * .18s), text-decoration-color var(--duration-hover); }
+/* par groupes (nom + adresse ; WhatsApp + numéro), interlignage resserré comme l'adresse du footer */
+.map-address-group { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.3; }
+
+/* page Carte, mode plein écran (18/12) : au clic sur « Full screen » (en bas de la carte), main.js ajoute
+   html.is-map-immersive : la carte prend tout l'écran (fixe pendant le défilement), le menu et « Book your stay » s'effacent,
+   le texte de gauche disparaît et le listing devient une colonne posée à gauche sur la carte, au fond des boutons « Revenir »
+   (verre clair). La carte se cadre à droite de la colonne (marge de MapLibre) : la colonne reste sur la mer.
+   La page ne défile plus : seule la colonne défile, dans la carte ; on ne sort que par le même bouton (« Exit full screen ») ou Échap.
+   Hors plein écran, la page est simple : le texte à gauche, la carte à droite, puis le footer (pas de listing). Ordinateur seulement. */
+.map-full { all: unset; box-sizing: border-box; position: absolute; z-index: 2; left: 50%; bottom: var(--space-8);   /* un peu remonté (18/12) */ translate: -50% 0; display: flex; align-items: center;
+            height: 36px; padding: 0 var(--space-5); border-radius: 18px; background: var(--palette-white);   /* blanc, sans icône (18/12) */
+           
+            font-family: var(--font-body); font-size: 13px; line-height: 36px; color: var(--map-ink); white-space: nowrap; cursor: pointer; transition: background-color var(--duration-hover); }
+.map-full:hover { background: var(--map-hover); }
+.map-full:focus-visible { outline: 1px solid var(--map-ink); outline-offset: 2px; }
+.map-full-on, .map-full[aria-pressed="true"] .map-full-off { display: none; }
+.map-full[aria-pressed="true"] .map-full-on { display: inline; }
+@media (max-width: 810px), (pointer: coarse) { .map-full { display: none; } }
+@media (min-width: 811px) {
+  html { --map-panel: 380px; }
+  html:not(.is-map-immersive) .page-map .map-list { display: none; }
+  /* plein écran : la carte fixe sur tout l'écran, la page ne défile plus (pas de footer) ; seule la colonne défile, à l'intérieur (18/12) */
+  html.is-map-immersive { overflow: hidden; }
+  .is-map-immersive .site-nav, .is-map-immersive .nav-book { opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .6s var(--ease-page), visibility 0s .6s; }
+  .is-map-immersive .map-page .map-frame, .is-map-immersive .map-page .map-frame.is-ready { position: fixed; z-index: 30; inset: 0; width: auto; height: auto; margin: 0;
+    border-radius: 0; clip-path: none; transition: none; }
+  .is-map-immersive .map-list { position: fixed; z-index: 31; top: var(--space-5); bottom: var(--space-5); left: var(--space-5); box-sizing: border-box; width: var(--map-panel);
+    overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+    padding: 0; gap: var(--space-3); border-radius: var(--radius-card); color: var(--palette-night); }   /* la colonne elle-même est transparente */
+  .is-map-immersive .map-list::-webkit-scrollbar { display: none; }
+  /* une boîte blanche par catégorie (Autour de Rumah Kasih, Plages, Restaurants, Massages, Shopping…) (18/12) */
+  .is-map-immersive .map-cat { flex: none; display: grid; grid-template-rows: auto 0fr; align-content: start;   /* le titre ne s'étire pas pendant l'ouverture */
+    padding: 0 var(--space-3); border-radius: var(--radius-card); background: var(--palette-white);
+    transition: grid-template-rows .55s cubic-bezier(.65, 0, .35, 1); }   /* même dépliage que la FAQ (550 ms, ease in-out) */
+  .is-map-immersive .map-cat.is-open { grid-template-rows: auto 1fr; }
+  .is-map-immersive .map-cat[hidden] { display: none; }
+  @media (prefers-reduced-motion: reduce) { .is-map-immersive .map-cat, .is-map-immersive .map-cat-places > li { transition: none; } }   /* catégorie sans lieu (Surf spots, Sports) : cachée */   /* boîte ouverte : la liste se déplie (18/12) */
+  .is-map-immersive .map-cat-title { margin: 0; color: var(--palette-night); }   /* le noir du fond du site (18/12) */
+  .is-map-immersive .map-cat-toggle { padding: var(--space-5) var(--space-1); cursor: pointer; }
+  .is-map-immersive .map-cat-icon { display: block; }
+  .is-map-immersive .map-cat-places { grid-template-columns: 1fr; gap: 0; min-height: 0; overflow: hidden; }   /* la liste ne bouge pas : seule la boîte s'agrandit */
+  /* les adresses apparaissent une par une pendant que la boîte s'ouvre (--i = leur rang, main.js) ; à la fermeture, elles s'effacent ensemble (18/12) */
+  .is-map-immersive .map-cat-places > li { opacity: 0; transition: opacity .2s ease-out; }
+  .is-map-immersive .map-cat.is-open .map-cat-places > li { opacity: 1; transition: opacity .4s ease-out calc(.12s + var(--i, 0) * 60ms); }
+  .is-map-immersive .map-cat-places > li:last-child { padding-bottom: var(--space-3); }   /* marge du bas dans la liste : elle se déplie avec elle, sans saut */
+  .is-map-immersive .map-place-info + .map-place-info { display: none; }   /* ni distance ni temps en scooter dans la colonne : la fiche du lieu sur la carte les donne */
+  .is-map-immersive .map-place { background: transparent; color: var(--palette-night); padding: 4px var(--space-4) 4px 4px; }
+  .is-map-immersive .map-place:hover, .is-map-immersive .map-place:focus-visible { background: color-mix(in srgb, var(--palette-night) 7%, transparent); }
+  .is-map-immersive .map-place:focus-visible { outline-color: var(--palette-night); }
+  .is-map-immersive .map-place[aria-pressed="true"] { background: var(--palette-night); color: var(--palette-sand); }
+  .is-map-immersive .map-place-thumb { width: 60px; height: 45px; background: color-mix(in srgb, var(--palette-night) 8%, transparent); color: color-mix(in srgb, var(--palette-night) 45%, transparent); }
+  .is-map-immersive .map-reset { left: calc(var(--map-panel) + 2 * var(--space-5)); }
+  ::view-transition-group(root) { animation-duration: .7s; animation-timing-function: var(--ease-page); }
+}
+@media (max-width: 1024px) { .map-frame, .villa-map .photo-caption { width: 100%; } }
+@media (max-width: 810px) {
+  .map-frame { aspect-ratio: 4 / 5; }
+  .map-controls { top: var(--space-3); right: var(--space-3); }
+  .map-reset { top: var(--space-3); left: var(--space-3); }
+  .map-explore { bottom: var(--space-4); }
+  .map-frame.is-expanded { inset: 0; border-radius: 0; }
+  /* téléphone : le texte d'abord, la carte dessous, sur presque toute la hauteur de l'écran */
+  .map-intro { width: auto; min-height: 0; padding: calc(var(--space-3) + 44px + var(--space-10)) var(--gutter) var(--space-10); gap: var(--space-10); }
+  .map-title { font-size: calc(.75 * (100vw - 2 * var(--gutter)) / 2.65); }
+  .map-page .map-frame { position: relative; inset: auto; height: calc(100svh - 2 * var(--space-3) - 44px - var(--space-3)); margin: 0 var(--space-3) var(--space-3); }
+  /* téléphone : le texte, la carte, puis le listing (un lieu touché fait remonter à la carte) */
+  .map-split { grid-template-columns: 1fr; grid-template-areas: "intro" "map" "list"; column-gap: 0; padding-right: 0; }
+  .map-split > .villa-map { padding: 0; }
+  .map-list { gap: var(--space-10); padding: var(--space-10) var(--gutter) var(--space-15); }
+  .map-cat-places { grid-template-columns: 1fr; }
+  .map-pill-more { width: 190px; }
+  .map-pin:not(.map-home) .map-pill-sub { display: none; }   /* pastilles plus légères : le nom seul */
+  .map-pin:not(.map-home) .map-pill { padding-right: var(--space-3); }
+  .map-pill-title { font-size: 12px; }
+  .map-card { width: 220px; }
+}
