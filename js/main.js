@@ -1522,39 +1522,6 @@
       if (!(window.RumahReveal && window.RumahReveal(canvas, revealSrc))) canvas.onRevealFail();
     }
 
-    /* --- page Villas, essai : « Book a stay » fixé en bas, qui s'élargit en module de réservation (style.css, .booking-dock).
-       Au survol et au clavier, le CSS suffit ; au toucher (pas de survol), le bouton ouvre (.is-open) et un toucher ailleurs referme.
-       --dock-h : la hauteur réelle du module (une ligne sur ordinateur, empilé sur mobile). Au footer, il se retire. --- */
-    document.querySelectorAll("[data-booking-dock]").forEach(function (dock) {
-      var label = dock.querySelector(".booking-dock-label"), form = dock.querySelector("form");
-      var measure = function () { dock.style.setProperty("--dock-h", form.offsetHeight + "px"); };
-      measure(); on(window, "resize", measure);
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
-      var setOpen = function (v) { dock.classList.toggle("is-open", v); label.setAttribute("aria-expanded", v ? "true" : "false"); };
-      on(label, "click", function (e) {
-        setOpen(true);
-        if (e.detail === 0) { var first = form.querySelector(".booking-field"); if (first) first.focus({ preventScroll: true }); }   // au clavier : on entre dans le module
-      });
-      on(form, "pointerdown", function () { setOpen(true); });   // dès qu'on s'en sert, il reste ouvert jusqu'à un clic ailleurs, Échap ou le footer
-      on(dock, "pointerenter", function () { label.setAttribute("aria-expanded", "true"); });
-      on(dock, "pointerleave", function () { if (!dock.classList.contains("is-open")) label.setAttribute("aria-expanded", "false"); });
-      on(document, "pointerdown", function (e) {
-        if (!dock.contains(e.target) && !(e.target.closest && e.target.closest(".booking-calendar"))) setOpen(false);
-      });
-      on(document, "keydown", function (e) { if (e.key === "Escape" && dock.classList.contains("is-open")) { setOpen(false); label.focus(); } });
-      var queued = false;
-      var sync = function () {
-        queued = false;
-        var footer = document.querySelector(".site-footer");
-        var atFooter = !!footer && footer.getBoundingClientRect().top <= window.innerHeight - 40;
-        dock.classList.toggle("is-retired", atFooter);
-        dock.inert = atFooter;   // ni clic, ni Tab, ni lecteur d'écran
-        if (atFooter) setOpen(false);
-      };
-      on(window, "scroll", function () { if (!queued) { queued = true; requestAnimationFrame(sync); } }, { passive: true });
-      sync();
-    });
-
     /* --- page Journal, héros : un champ de photos autour du curseur (d'après telescope.fyi, section « No algorithms. No ads. ») ---
        Une grille de petites photos glisse en diagonale (100 px/s vers la droite et vers le haut, en boucle) ; seules celles proches du curseur
        sont dessinées, d'autant plus grandes qu'elles en sont près (jusqu'à 4 fois leur taille, rien au-delà de 30 % de la hauteur d'écran).
