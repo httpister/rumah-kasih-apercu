@@ -14,7 +14,8 @@
      Réglable en direct dans le panneau dialkit.js (touche D) : force, contraste, taille, vitesse */
   // adouci le 18/12 (Florian : trop visible, trop rapide, ternit les photos) : force 0,22 → 0,1, contraste 1 → 0,6, 12 → 4 images/s, fondu « soft-light » (style.css)
   // puis remonté un peu (Florian : on ne le voyait plus) : force 0,16, contraste 0,9
-  window.RUMAH_GRAIN_DEFAULTS = { opacity: 0.16, contrast: 0.9, size: 128, fps: 4 };
+  // puis (Florian : un peu lent) plus rapide mais moins visible : 4 → 8 images/s, force 0,16 → 0,11, contraste 0,9 → 0,75
+  window.RUMAH_GRAIN_DEFAULTS = { opacity: 0.11, contrast: 0.75, size: 128, fps: 8 };
   window.RUMAH_GRAIN_PARAMS = Object.assign({}, window.RUMAH_GRAIN_DEFAULTS);
   try { var savedGrain = JSON.parse(localStorage.getItem("rumah-grain-dialkit-v2") || "null");
     if (savedGrain) Object.keys(window.RUMAH_GRAIN_DEFAULTS).forEach(function (k) { if (typeof savedGrain[k] === "number") window.RUMAH_GRAIN_PARAMS[k] = savedGrain[k]; });

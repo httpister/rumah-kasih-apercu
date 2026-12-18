@@ -915,9 +915,9 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .grain-layer::after {
   content: ""; position: absolute; inset: -128px; z-index: 1; pointer-events: none;
   background-image: var(--grain, none); background-size: var(--grain-size, 128px) var(--grain-size, 128px);
-  opacity: var(--grain-opacity, .16); mix-blend-mode: soft-light;   /* soft-light (18/12, avant overlay) : le grain ne change ni la lumière ni le contraste des photos */
+  opacity: var(--grain-opacity, .11); mix-blend-mode: soft-light;   /* soft-light (18/12, avant overlay) : le grain ne change ni la lumière ni le contraste des photos */
   will-change: transform;
-  animation: grain var(--grain-dur, 2.5s) steps(1) infinite;
+  animation: grain var(--grain-dur, 1.25s) steps(1) infinite;
 }
 .collage-home .parallax-mask.is-grain-off::after,
 .grain-layer.is-grain-off::after { animation-play-state: paused; will-change: auto; }
@@ -1394,3 +1394,9 @@ html[lang="fr"] .map-title { width: max-content; white-space: nowrap; }   /* « 
   .map-pill-title { font-size: 12px; }
   .map-card { width: 220px; }
 }
+
+/* page Villas, titre « Original / Rumah · Gladak » (18/12) : la 2e ligne tient toujours sur une ligne, Rumah à gauche, Gladak à droite ;
+   la taille baisse juste ce qu'il faut sur les écrans étroits (5,7 em de large en anglais, 6,42 em en français : « Gladak d'origine ») */
+.villa-title { font-size: min(var(--display), calc((100vw - 2 * var(--gutter)) / 5.7)); }
+html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * var(--gutter)) / 6.42)); }
+.villa-title .display-line { flex-wrap: nowrap; }
