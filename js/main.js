@@ -1443,6 +1443,7 @@
     // pages Rumah (18/12) : même légère parallaxe pour la photo à droite du nom (son grain est dedans et suit)
     document.querySelectorAll(".hero-stack .hero-loop, .hero .hero-house-photo").forEach(function (v) {
       if (reduceMotion) return;
+      if (v.matches(".hero-stack .hero-loop") && matchMedia("(max-width: 810px)").matches) return;   // téléphone : la vidéo du héros de l'accueil reste fixe (Florian, 20/12)
       var hero = v.closest(".hero"), queued = false, grain = hero.querySelector(".hero-loop-grain");
       var move = function () {
         queued = false;
