@@ -1529,10 +1529,10 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .hero-logo .logo-letter:nth-of-type(9) { left: 28.648% !important; }  /* I */
   .hero-logo .logo-letter:nth-of-type(10) { left: 32.973% !important; } /* H */
 
-  /* accueil : les photos du collage en pleine largeur, d'un bord à l'autre ; la légende garde la marge */
-  .collage.collage-home { padding: 0; }
+  /* accueil : les photos du collage sur toute la largeur, entre les marges du site */
+  .collage.collage-home { padding: 0 var(--gutter); }   /* les marges du site à droite et à gauche (Florian, 20/12) */
   .collage.collage-home figure, .collage.collage-home figure:nth-of-type(even) { width: 100%; margin-left: 0; }
-  .collage.collage-home figcaption { padding: 0 var(--gutter); }
+  .collage.collage-home figcaption { padding: 0; }
 
   /* Manifeste : OLDIES / BUT / GOODIES à gauche sur trois lignes, la vidéo seule au centre du héros ;
      « Sometimes… » et « Is continuity. » se suivent ; RUMAH / KASIH sur deux lignes, sur toute la largeur */
