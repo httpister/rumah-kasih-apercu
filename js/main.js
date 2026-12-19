@@ -782,8 +782,21 @@
         cal.hidden = false;
         document.body.classList.add("is-calendar-open");   // la petite vidéo fixée en bas s'efface pendant ce temps (style.css)
         render();
+        place();
       }
+      /* écran assez haut : le calendrier s'ouvre sous le module ; sinon il remonte au centre de l'écran, par-dessus le module,
+         pour être entier (Florian, 20/12) */
+      function place() {
+        cal.style.translate = "";
+        if (cal.hidden) return;
+        var r = cal.getBoundingClientRect(), m = 16;
+        if (r.bottom <= window.innerHeight - m) return;
+        var top = Math.max(m, (window.innerHeight - r.height) / 2);
+        cal.style.translate = "0 " + Math.round(top - r.top) + "px";
+      }
+      on(window, "resize", place);
       function close(back) {
+        cal.style.translate = "";
         cal.hidden = true;
         document.body.classList.remove("is-calendar-open");
         hover = null;
