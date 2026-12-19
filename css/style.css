@@ -985,7 +985,7 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 @media (max-width: 810px) { .qr-block.qr-block-top { margin: 0 auto var(--space-25); } }
 /* Book now : le QR WhatsApp dans le héros, en haut à droite, sous « Book your stay » (un peu plus bas) et plus petit (18/12) */
 /* Book now : le module de réservation au centre du héros, « Book your stay » en bas sur une ligne, avec le prix sous le module (Florian, 20/12) */
-.hero:has(> .booking-wrap) { overflow: visible; }   /* le calendrier peut déborder sous le héros */
+.hero:has(> .booking-wrap) { overflow: visible; overflow-x: clip; }   /* le calendrier peut déborder sous le héros ; les photos qui défilent restent dans la largeur */
 .hero > .booking-wrap.is-standalone { position: absolute; z-index: 5; left: 0; right: 0; top: 50%; translate: 0 -50%; padding-top: 0; padding-bottom: 0; }
 .hero > .booking-wrap .booking-price { margin-top: var(--space-6); text-align: center; }   /* comme sur l'accueil et Villas : centré, au même écart sous le module */
 .contact > .qr-block { width: 260px; margin: 0; justify-self: end; }   /* Book now, « Here when you need us » : le QR à la place de la photo (Florian, 20/12) */
