@@ -453,8 +453,8 @@ a.link:hover { border-color: currentColor; }
 
 /* téléphone : la gouttière, l'espace de section et le très grand titre changent dans tokens.css */
 @media (max-width: 810px) {
-  .site-nav { top: var(--space-3); gap: var(--space-1); padding: 0 var(--space-1); height: 44px; font-size: var(--label-compact);
-              max-width: calc(100% - 2 * var(--space-2)); }   /* très petit écran : les intitulés se resserrent au lieu de déborder */
+  .site-nav { top: var(--space-3); gap: calc(var(--space-1) + 2px); padding: 0 var(--space-1); height: 44px; font-size: var(--label-compact);
+              max-width: calc(100% - 2 * var(--space-2)); }   /* intitulés un peu plus espacés (Florian, 20/12) ; très petit écran : les intitulés se resserrent au lieu de déborder */
   .site-nav a { padding-block: 10px; }
   .bottom-bar { column-gap: var(--space-5); }
   .bottom-bar .bar-time, .bottom-bar .bar-coord { display: none; }
@@ -1563,3 +1563,6 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   /* Villas : la photo du titre « Escape in Balangan, Uluwatu » est retirée */
   .display-line img.title-photo, .display-line .hw-media:has(img.title-photo) { display: none; }
 }
+
+/* téléphone : la photo de la douche (accueil) reste fixe — ni glissement dans son cadre, ni montée à l'apparition, seulement le fondu (Florian, 20/12) */
+@media (max-width: 810px) { .js .reveal.fixe-mobile { transform: none; } }

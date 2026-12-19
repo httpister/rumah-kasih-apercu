@@ -1471,7 +1471,9 @@
       var ticking = false;
       var update = function () {
         var vh = window.innerHeight;
+        var phone = matchMedia("(max-width: 810px)").matches;
         parallax.forEach(function (el) {
+          if (phone && el.hasAttribute("data-parallax-fixe-mobile")) { el.style.transform = ""; return; }   // sur téléphone, cette photo reste fixe (Florian, 20/12)
           var box = el.parentElement.getBoundingClientRect();
           if (box.bottom < 0 || box.top > vh) return;
           // progress : -1 quand le cadre entre par le bas, +1 quand il sort par le haut ;
