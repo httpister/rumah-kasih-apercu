@@ -166,13 +166,13 @@
   var narrow = window.matchMedia("(max-width: 400px)");   // petit téléphone : sans le jour de la semaine, la date tient à côté du lieu
   function tick() {
     var now = new Date();
-    var format = { year: "numeric", month: "long", day: "numeric" };
+    var format = { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Makassar" };   // date et heure de Bali (WITA), où que soit le visiteur (20/12)
     if (!narrow.matches) format.weekday = "long";
     document.querySelectorAll("[data-date]").forEach(function (el) {
       el.textContent = now.toLocaleDateString(({ fr: "fr-FR", id: "id-ID" })[document.documentElement.lang] || "en-US", format);
     });
     document.querySelectorAll("[data-time]").forEach(function (el) {
-      el.textContent = now.toLocaleTimeString("en-GB", { hour12: false });
+      el.textContent = "Bali " + now.toLocaleTimeString("en-GB", { hour12: false, timeZone: "Asia/Makassar" });   // « Bali » devant l'heure (Florian, 20/12)
     });
   }
   tick();
