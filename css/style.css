@@ -423,12 +423,12 @@ a.link:hover { border-color: currentColor; }
 .contact .prose p + p { margin-top: calc(var(--text-leading) * 1em); }
 
 /* villa : titre du héros sur deux lignes (More … Than / stay) */
-.hero-villa .hero-bottom { bottom: var(--space-30); }   /* « stay » passe au-dessus de la carte vidéo fixée en bas à gauche */
+/* Villas : le titre au même niveau que sur les autres pages, la carte vidéo passe par-dessus (Florian, 20/12) */
 
 /* journal */
 /* héros : « The Journal » et sa vidéo au centre de l'écran ; « Stay tunned » et sa phrase en bas,
    à la même distance du bas que le logo de l'accueil (.hero-bottom) */
-.journal-hero { position: absolute; inset: 0 var(--gutter); display: flex; align-items: center; justify-content: center; }
+.journal-hero { position: absolute; inset: 0 var(--gutter); display: flex; align-items: center; justify-content: center; }   /* Journal : la seule page au titre centré, « Stay tuned » en bas (Florian, 20/12) */
 .journal-hero .journal-title { margin: 0; }
 .journal-hero .cta-note { position: absolute; left: 0; right: 0; bottom: var(--space-20); }
 .journal-title { display: flex; align-items: center; justify-content: center; gap: var(--space-10); }
@@ -736,6 +736,10 @@ html[lang="fr"] .site-nav a[href="index.html"]    { width: 74px; }
             font-size: var(--label); line-height: var(--label-leading); white-space: nowrap;
             transition: background-color var(--duration-hover), translate var(--duration-slide) var(--ease-standard), opacity var(--duration-short) ease; }
 .nav-book:hover, .nav-book:focus-visible { background: var(--nav-hover-bg); }   /* survol : la couleur de la pastille du menu */
+/* « Book your stay » : fond beige, texte noir, comme « Check availability » ; même taille (Florian, 20/12) */
+.nav-book { background: var(--nav-book-bg); color: var(--nav-book-text); -webkit-backdrop-filter: none; backdrop-filter: none; transition: opacity var(--duration-hover), translate var(--duration-slide) var(--ease-standard); }
+.nav-book:hover, .nav-book:focus-visible { background: var(--nav-book-bg); opacity: .8; }
+.nav-book:focus-visible { outline-color: var(--nav-book-bg); }
 .nav-book:focus-visible { outline: 1px solid var(--nav-text); outline-offset: var(--space-1); }
 /* téléphone : « Book now » entre dans le menu (dernier intitulé, fond sable) ; le bouton à part est caché. Ordinateur : l'inverse */
 .site-nav .nav-book-in { display: none; }
@@ -1511,7 +1515,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   /* accueil, héros : deux mentions seulement, puis RUMAH / KASIH sur deux lignes (les lettres de KASIH passent dessous) */
   .hero-labels > :nth-child(2), .hero-labels > :nth-child(4) { display: none; }
   .hero-labels { flex-wrap: nowrap; justify-content: space-between; }
-  .hero-bottom .hero-logo { width: calc(100% / .531); margin-bottom: calc(100% / .531 / var(--logo-ratio) * 1.08 + 36px); }   /* KASIH au-dessus de la date */
+  .hero-bottom .hero-logo { width: calc(100% / .531); margin-bottom: calc(100% / .531 / var(--logo-ratio) * 1.08 + 104px); }   /* le bas de KASIH au niveau des titres des autres héros (20/12) */
   .hero-logo .logo-letter:nth-of-type(n+6) { top: 108%; bottom: -108%; }
   .hero-logo .logo-letter:nth-of-type(6) { left: 0 !important; }        /* K */
   .hero-logo .logo-letter:nth-of-type(7) { left: 8.504% !important; }   /* A */
