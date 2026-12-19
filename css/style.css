@@ -984,18 +984,12 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .qr-block.qr-block-top { margin: 0 auto var(--space-40); }
 @media (max-width: 810px) { .qr-block.qr-block-top { margin: 0 auto var(--space-25); } }
 /* Book now : le QR WhatsApp dans le héros, en haut à droite, sous « Book your stay » (un peu plus bas) et plus petit (18/12) */
-/* Book now : le module de réservation au centre du héros, le titre en bas ; le QR WhatsApp juste après le héros (Florian, 20/12) */
-.hero:has(> .booking-wrap) { display: flex; flex-direction: column; height: auto; min-height: 100vh; overflow: visible; padding-top: calc(var(--space-6) + 50px + var(--space-15)); }
-.hero > .booking-wrap.is-standalone { margin: auto 0; padding-top: var(--space-6); padding-bottom: var(--space-6); }
-.hero:has(> .booking-wrap) .hero-bottom { position: static; margin: 0 var(--gutter) var(--space-20); }
-.qr-block.qr-block-after { width: 200px; margin: var(--cta-gap, 200px) auto 0; }
-.qr-block-after .qr-card-code { width: 200px; padding: 16px; }
-.qr-block-after + .cta-stay { padding-top: var(--space-30); }
-@media (max-width: 810px) {
-  .hero:has(> .booking-wrap) { padding-top: 72px; }
-  .hero:has(> .booking-wrap) .hero-bottom { margin-bottom: var(--space-30); }
-  .qr-block.qr-block-after { margin-top: var(--space-60); }
-}
+/* Book now : le module de réservation au centre du héros, « Book your stay » en bas sur une ligne, avec le prix sous le module (Florian, 20/12) */
+.hero:has(> .booking-wrap) { overflow: visible; }   /* le calendrier peut déborder sous le héros */
+.hero > .booking-wrap.is-standalone { position: absolute; z-index: 5; left: 0; right: 0; top: 50%; translate: 0 -50%; padding-top: 0; padding-bottom: 0; }
+.hero > .booking-wrap .booking-price { margin-top: var(--space-6); text-align: center; }   /* comme sur l'accueil et Villas : centré, au même écart sous le module */
+.contact > .qr-block { width: 260px; margin: 0; justify-self: end; }   /* Book now, « Here when you need us » : le QR à la place de la photo (Florian, 20/12) */
+.contact > .qr-block .qr-card-code { width: 260px; padding: 20px; }
 .qr-block.qr-block-hero { position: absolute; z-index: 2; top: calc(var(--space-6) + 50px + var(--space-15)); right: var(--gutter); width: 200px; margin: 0; }
 .qr-block-hero .qr-card-code { width: 200px; padding: 16px; }
 @media (max-width: 810px) {
@@ -1414,10 +1408,6 @@ html[lang="fr"] .map-title { width: max-content; white-space: nowrap; }   /* « 
 html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * var(--gutter)) / 6.42)); }
 .villa-title .display-line { flex-wrap: nowrap; }
 
-/* page Journal, héros : champ de photos autour du curseur (main.js, « image-field », 18/12, d'après telescope.fyi) ;
-   les photos passent au premier plan, par-dessus le titre « The Journal » (Florian, 18/12) ; le bouton reste cliquable (aucun clic n'est retenu par le champ) */
-.image-field { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
-
 /* --- bandeau cookies (js/cookies.js, 19/12) ---------------------------------------------------------------------
    d'après le bandeau de koto.com : une petite barre en bas à droite, la phrase qui défile sur une ligne, « Decline » et « Accept » en mots, les réglages en trois points ;
    dans les codes du site : le verre sombre de « Book your stay », le sable, les coins du menu ;
@@ -1546,9 +1536,8 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .logo-mask .logo-two-lines svg { width: 100%; height: auto; aspect-ratio: 517 / 144; overflow: hidden; }
   .logo-mask .logo-two-lines svg + svg { width: 78.6%; aspect-ratio: 406.4 / 144; }
 
-  /* Journal : pas de champ de photos ; THE / JOURNAL sur deux lignes, au centre, la vidéo au-dessus ;
+  /* Journal : THE / JOURNAL sur deux lignes, au centre, la vidéo au-dessus ;
      la première photo et celles des collages sur toute la largeur (dans les marges), la première bien moins haute ; citation un peu plus grosse */
-  .image-field { display: none; }
   .journal-title { flex-direction: column; gap: var(--space-2); text-align: center; }
   .journal-title > .hw-media, .journal-title > video { order: -1; margin-bottom: var(--space-4); }
   .journal-first { padding: 0 var(--gutter) !important; }
@@ -1556,11 +1545,10 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .collage figure:nth-of-type(even), .collage #waves-dont-care { width: 100%; margin-left: 0; }
   .quote { font-size: 26px; }
 
-  /* Book now : la photo de « Here when you need us » en tout petit, juste au-dessus du titre, à la taille de la vidéo de « Oldies but goodies » (Villas) */
-  .section:has(> .contact) { display: flex; flex-direction: column; }
-  .section:has(> .contact) > .contact { display: contents; }
-  .section > .contact > img { order: -1; width: calc(var(--display-phone) * .52); height: calc(var(--display-phone) * .72); aspect-ratio: auto; margin-bottom: var(--space-4); }
-  .section > .contact > .prose { margin-top: var(--space-20); }
+  .contact > .qr-block { justify-self: center; margin-top: var(--space-20); }
+
+  /* Book now : BOOK à gauche, YOUR au milieu, STAY à droite, sur une ligne (Florian, 20/12) */
+  .display.display-spread .display-line { flex-wrap: nowrap; justify-content: space-between; white-space: nowrap; }
 
   /* Villas : la photo du titre « Escape in Balangan, Uluwatu » est retirée */
   .display-line img.title-photo, .display-line .hw-media:has(img.title-photo) { display: none; }

@@ -564,7 +564,7 @@
     var phone = window.matchMedia("(max-width: 810px)").matches;
     document.querySelectorAll("main .display").forEach(function (h) {
       h.style.fontSize = "";
-      if (!phone) return;
+      if (!phone && !h.classList.contains("display-spread")) return;   // titre étalé sur une ligne (Book now) : réduit aussi sur ordinateur s'il déborde
       var fs = parseFloat(getComputedStyle(h).fontSize), lines = h.querySelectorAll(".display-line"), n = 0;
       var over = function () { for (var i = 0; i < lines.length; i++) if (lines[i].scrollWidth > lines[i].clientWidth + 1) return true; return false; };
       while (n++ < 40 && over()) { fs *= 0.97; h.style.fontSize = fs + "px"; }
@@ -1539,87 +1539,7 @@
       if (!(window.RumahReveal && window.RumahReveal(canvas, revealSrc))) canvas.onRevealFail();
     }
 
-    /* --- page Journal, héros : un champ de photos autour du curseur (d'après telescope.fyi, section « No algorithms. No ads. ») ---
-       Une grille de petites photos glisse en diagonale (100 px/s vers la droite et vers le haut, en boucle) ; seules celles proches du curseur
-       sont dessinées, d'autant plus grandes qu'elles en sont près (jusqu'à 4 fois leur taille, rien au-delà de 30 % de la hauteur d'écran).
-       Le point suivi rattrape le curseur avec un léger retard ; le champ grandit en 0,6 s quand la souris entre dans le héros et s'éteint
-       en 0,6 s quand elle sort. Au doigt (pas de survol), le point suit tout seul une boucle. Photos : celles de la page. */
-    var field = document.querySelector("[data-image-field]");
-    if (field && !reduceMotion && !window.matchMedia("(max-width: 810px)").matches) (function () {   // pas sur téléphone (Florian, 19/12)
-      var host = field.parentElement, ctx = field.getContext("2d"), touch = !window.matchMedia("(hover: hover)").matches;
-      var srcs = [];
-      document.querySelectorAll("main img").forEach(function (im) { var s = im.getAttribute("src"); if (s && srcs.indexOf(s) < 0 && im !== field) srcs.push(s); });
-      if (!srcs.length) return;
-      var imgs = [], loading = false, W = 0, H = 0, dpr = 1, G = {}, size = 0;
-      var pt = { x: 0, y: 0 }, mouse = { x: 0, y: 0 }, seen = false, force = 0, from = 0, to = 0, tStart = 0, tDur = 600, ease = null;
-      var raf = null, last = 0, t0 = performance.now(), running = false, visible = true;
-      function inOut1(x) { return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }   // Power1.easeInOut
-      function inOut2(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }   // power2.inOut
-      function out2(x) { return 1 - Math.pow(1 - x, 3); }   // power2.out
-      function wrap(min, max, v) { var r = max - min; return min + ((((v - min) % r) + r) % r); }
-      function load() {   // chaque photo réduite une fois (côté le plus long : 4 fois la taille de base), pour ne pas redessiner les grandes à chaque image
-        if (loading) return; loading = true;
-        srcs.forEach(function (src) {
-          var im = new Image();
-          im.onload = function () {
-            var max = Math.max(64, Math.ceil(size * 4 * dpr)), k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
-            var c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-            c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
-            imgs.push({ img: c, ratio: im.naturalWidth / im.naturalHeight });
-          };
-          im.src = src;
-        });
-      }
-      function resize() {
-        var r = host.getBoundingClientRect(), vh = window.innerHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2); W = r.width; H = r.height;
-        field.width = Math.round(W * dpr); field.height = Math.round(H * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        size = vh * (window.innerWidth >= 1024 ? 0.075 : 0.05);
-        G = { size: size, max: vh * (window.innerWidth >= 1024 ? 0.3 : 0.2), gap: vh * 0.06 };
-        G.step = G.size + G.gap; G.cols = Math.ceil(W / G.step); G.rows = Math.ceil(H / G.step);
-        G.loop = Math.min(W * 0.75, H * 0.75);
-      }
-      function tween(target, dur, fn) { from = force; to = target; tStart = performance.now(); tDur = dur; ease = fn; }
-      function frame(now) {
-        raf = null;
-        var dt = Math.min(now - last, 100); last = now;
-        var time = (now - t0) / 1000;
-        if (ease) { var p = Math.min(1, (now - tStart) / tDur); force = from + (to - from) * ease(p); if (p >= 1) ease = null; }
-        ctx.clearRect(0, 0, W, H);
-        if (touch) { pt.x = W * 0.5 + G.loop * 0.75 * Math.cos(time * 0.75); pt.y = H * 0.5 + G.loop * Math.sin(time * 0.75); }
-        else { var k = Math.min(1, dt * 0.005); pt.x += (mouse.x - pt.x) * k; pt.y += (mouse.y - pt.y) * k; }
-        if (imgs.length && force > 0) {
-          for (var row = -1; row < G.rows + 1; row++) for (var col = -1; col < G.cols + 1; col++) {
-            var item = imgs[(((col * G.cols + row) % imgs.length) + imgs.length) % imgs.length];
-            var w = item.ratio > 1 ? G.size : G.size * item.ratio, h = item.ratio > 1 ? G.size / item.ratio : G.size;
-            var x = wrap(-G.step - G.gap, W + G.step, col * G.step + time * 100);
-            var y = wrap(-G.step - G.gap, H + G.step, row * G.step - time * 100);
-            var dx = x + G.size / 2 - pt.x, dy = y + G.size / 2 - pt.y, d = Math.sqrt(dx * dx + dy * dy);
-            if (d < G.max) {
-              var s = Math.max(0, 4 - inOut1(d / G.max) * 4) * force, sw = w * s, sh = h * s;
-              ctx.drawImage(item.img, x + (G.size - sw) / 2, y + (G.size - sh) / 2, sw, sh);
-            }
-          }
-        }
-        if (force <= 0 && !ease && !touch) { running = false; return; }   // éteint : plus rien à dessiner
-        if (visible) raf = requestAnimationFrame(frame); else running = false;
-      }
-      function start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
-      function local(e) { var r = field.getBoundingClientRect(); mouse.x = e.clientX - r.left; mouse.y = e.clientY - r.top; }
-      resize();
-      on(window, "resize", resize);
-      if (touch) {
-        load(); tween(1, 600, inOut2);
-        var io = new IntersectionObserver(function (en) { visible = en[0].isIntersecting; if (visible) start(); });
-        io.observe(host); cleanups.push(function () { io.disconnect(); });
-      } else {
-        on(host, "pointerenter", function (e) { local(e); if (!seen) { pt.x = mouse.x; pt.y = mouse.y; seen = true; } load(); tween(1, 600, inOut2); start(); });
-        on(host, "pointermove", function (e) { local(e); if (!running && force > 0) start(); });
-        on(host, "pointerleave", function () { tween(0, 600, out2); start(); });
-      }
-      cleanups.push(function () { if (raf) cancelAnimationFrame(raf); running = false; });
-    })();
+    /* page Journal : le champ de photos du héros (survol) est retiré (Florian, 20/12) */
 
     /* --- bandes de photos : elles avancent avec le scroll (une sur deux dans l'autre sens), avec un amorti ;
        l'espace entre les photos change aussi pendant la traversée. Réglages en direct : panneau dialkit.js --- */
