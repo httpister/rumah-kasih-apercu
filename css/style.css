@@ -492,6 +492,7 @@ a.link:hover { border-color: currentColor; }
   .hero-labels > :last-child { margin-left: 0; }
   .hero-bottom { bottom: var(--space-30); }
   .houses-video, .houses-video-grain { top: var(--space-25); width: 80px; height: 110px; }
+  .hero-loop, .hero-loop-grain { height: 110px; }   /* la vidéo du héros fait exactement la taille de celle de « Houses that carry a story » (Florian, 20/12) */
   .balangan-cols { grid-template-columns: 1fr; }
   .photo-pair { grid-template-columns: 1fr; padding: 0 var(--gutter); }
   .photo-pair figure:last-child { grid-column: 1; margin-top: var(--space-15); }
