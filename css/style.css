@@ -660,7 +660,7 @@ html { background: var(--night); }
 .hero-stack { position: relative; }
 .hero-stack > .hero { position: sticky; top: 0; z-index: 0; }
 .hero-stack > .full-photo { z-index: 1; }
-@media (max-width: 810px) { .hero-stack > .hero { position: relative; } }   /* téléphone : la photo du surfeur ne recouvre pas le héros, elle vient juste en dessous (Florian, 20/12) */
+@media (max-width: 810px) { .hero-stack > .hero { position: relative; margin-bottom: var(--space-30); } }   /* + 120 px de fond : sur iPhone, la barre de Safari laisse voir le bas de l'écran, la photo n'y apparaît plus (Florian, 20/12) */   /* téléphone : la photo du surfeur ne recouvre pas le héros, elle vient juste en dessous (Florian, 20/12) */
 
 /* Coins arrondis (4 px, comme l'image du héros de l'accueil) sur tous les visuels du site,
    sauf les photos plein écran (bord à bord). Les bandes, la galerie, les diaporamas… ont déjà les leurs plus haut. */
@@ -1065,11 +1065,8 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .booking-field.is-missing .booking-value { color: var(--sand); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 /* voyageurs : menu déroulant (1 ou 2 adultes), aligné à gauche comme les dates, séparé du bouton par un trait */
 .booking-guests { position: relative; display: flex; min-width: 186px; }
-.booking-guests-toggle { flex: 1; padding-right: var(--space-12); }
+.booking-guests-toggle { flex: 1; }   /* sans chevron (Florian, 20/12) */
 .booking-guests-toggle[aria-expanded="true"] .booking-label { color: var(--sand); }
-.booking-chevron { position: absolute; right: var(--space-5); top: 50%; width: 6px; height: 6px; margin-top: -5px;
-                   border-right: 1px solid var(--sand); border-bottom: 1px solid var(--sand); transform: rotate(45deg); transition: transform var(--duration-hover); }
-[aria-expanded="true"] > .booking-chevron { transform: translateY(3px) rotate(-135deg); }
 .booking-menu { position: absolute; z-index: 30; top: calc(100% + var(--space-3)); left: -1px; min-width: calc(100% + 2px); box-sizing: border-box; margin: 0;
                 padding: var(--space-2); list-style: none; background: var(--night-deep); border-radius: var(--radius-photo); }   /* sans liseré ni ombre, comme le calendrier */
 .booking-menu li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); padding: var(--space-3) var(--space-3);
@@ -1551,8 +1548,9 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 
   /* Journal : THE / JOURNAL sur deux lignes, au centre, la vidéo au-dessus ;
      la première photo et celles des collages sur toute la largeur (dans les marges), la première bien moins haute ; citation un peu plus grosse */
-  .journal-title { flex-direction: column; gap: var(--space-2); text-align: center; }
-  .journal-title > .hw-media, .journal-title > video { order: -1; margin-bottom: var(--space-4); }
+  /* Journal : titre centré ; « THE » et la petite vidéo sur la 1re ligne, « JOURNAL » dessous (Florian, 20/12) */
+  .journal-title { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: var(--space-4); row-gap: 0; text-align: center; }
+  .journal-title > :last-child { flex-basis: 100%; display: flex; justify-content: center; }
   .journal-first { padding: 0 var(--gutter) !important; }
   .journal-first .full-photo { height: auto !important; min-height: 0; aspect-ratio: 4 / 5; }
   .collage figure:nth-of-type(even), .collage #waves-dont-care { width: 100%; margin-left: 0; }
@@ -1561,7 +1559,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .contact > .qr-block { justify-self: center; margin-top: var(--space-20); }
 
   /* Book now : BOOK à gauche, YOUR au milieu, STAY à droite, sur une ligne (Florian, 20/12) */
-  .display.display-spread .display-line { flex-wrap: nowrap; justify-content: space-between; white-space: nowrap; }
+  .display.display-spread .display-line { flex-wrap: wrap; justify-content: flex-start; }   /* téléphone : « Book your stay », « Original Gladak » à la taille des autres titres, sur plusieurs lignes (Florian, 20/12) */
 
   /* Villas : la photo du titre « Escape in Balangan, Uluwatu » est retirée */
   .display-line img.title-photo, .display-line .hw-media:has(img.title-photo) { display: none; }
@@ -1569,3 +1567,34 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 
 /* téléphone : la photo de la douche (accueil) reste fixe — ni glissement dans son cadre, ni montée à l'apparition, seulement le fondu (Florian, 20/12) */
 @media (max-width: 810px) { .js .reveal.fixe-mobile { transform: none; } }
+
+/* téléphone : le grain reste sur les photos mais ne bouge plus (le défilement reste fluide) (Florian, 20/12) */
+@media (max-width: 810px) {
+  .collage-home .parallax-mask::after, .grain-layer::after { animation: none; will-change: auto; }
+}
+
+/* téléphone, module dans un héros (Villas, Book now) : un seul bouton « Check availability » ;
+   il ouvre le module en plein écran (dates, voyageurs), envoyé sur WhatsApp (main.js) (Florian, 20/12) */
+.booking-sheet-open, .booking-sheet-head, .booking-submit-sheet { display: none; }
+@media (max-width: 810px) {
+  .hero > .booking-wrap .booking-sheet-open { display: block; margin: 0 auto; -webkit-appearance: none; appearance: none; border: 0; font-family: var(--font-body); font-weight: 400; letter-spacing: inherit; cursor: pointer; }
+  .hero > .booking-wrap.is-standalone { top: 36%; }   /* plus haut : le bouton et le prix restent au-dessus des titres sur 3 lignes (français) */
+  .hero > .booking-wrap .booking { display: none; }
+  .hero > .booking-wrap .booking-status:empty { display: none; }
+  .booking.is-sheet { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: var(--z-player); margin: 0; width: auto;
+    padding: var(--space-20) var(--gutter) var(--space-6); overflow-y: auto; background: var(--palette-night); border: 0; border-radius: 0;
+    opacity: 1; transform: none; translate: none; }
+  .booking.is-sheet .booking-sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-6); }
+  .booking-sheet-title { margin: 0; font-size: var(--label-compact); letter-spacing: .08em; text-transform: uppercase; color: var(--sand-50); }
+  .booking-sheet-close { all: unset; cursor: pointer; position: relative; width: 44px; height: 44px; margin-right: -12px; }
+  .booking-sheet-close span::before, .booking-sheet-close span::after { content: ""; position: absolute; left: 12px; right: 12px; top: 50%; height: 1px; background: var(--sand); rotate: 45deg; }
+  .booking-sheet-close span::after { rotate: -45deg; }
+  .booking.is-sheet .booking-dates, .booking.is-sheet .booking-guests { border: 1px solid var(--sand-10); border-radius: var(--radius-photo); }
+  .booking.is-sheet .booking-guests { margin-top: var(--space-3); }
+  .booking.is-sheet .booking-field { min-height: 64px; }
+  .booking.is-sheet .booking-submit { align-self: stretch; margin: var(--space-6) 0 0; height: 48px; font-size: inherit; }
+  .booking.is-sheet .booking-guests .booking-field { padding-inline: var(--space-4); }
+  .booking.is-sheet .booking-submit-inline { display: none; }
+  .booking.is-sheet .booking-submit-sheet { display: inline; }
+  html.has-booking-sheet { overflow: hidden; }
+}

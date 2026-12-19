@@ -21,7 +21,7 @@
 /* --- polices ---------------------------------------------------------------- */
 @font-face { font-family: "Futura PT Book"; src: url("../fonts/futura-pt-book.woff2") format("woff2"); font-weight: 400; font-display: block; }
 @font-face { font-family: "Futura PT Medium"; src: url("../fonts/futura-pt-medium.woff2") format("woff2"); font-weight: 450; font-display: block; }
-@font-face { font-family: "VTC Carrie"; src: url("../fonts/vtc-carrie.otf") format("opentype"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "VTC Carrie"; src: url("../fonts/vtc-carrie.woff2") format("woff2"), url("../fonts/vtc-carrie.otf") format("opentype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Advercase"; src: url("../fonts/advercase.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 
 :root {

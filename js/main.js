@@ -63,6 +63,21 @@
   document.documentElement.classList.add("js");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* scripts réservés à l'ordinateur (souris) : la photo révélée au survol (reveal-webgl.js) et le panneau de réglages (dialkit.js).
+     Sur téléphone ils ne sont pas téléchargés du tout (Florian, 20/12 : le mobile le plus léger possible) */
+  var desktopJs = {};
+  if (window.matchMedia("(hover: hover)").matches) {
+    document.querySelectorAll("script[data-desktop-src]").forEach(function (tag) {
+      var src = tag.getAttribute("data-desktop-src"), name = src.split("/").pop().split(".")[0];
+      desktopJs[name] = new Promise(function (resolve) {
+        var s = document.createElement("script");
+        s.src = src; s.async = false;
+        s.onload = s.onerror = function () { resolve(); };
+        document.head.appendChild(s);
+      });
+    });
+  }
+
   // prix : en roupies (la référence, data-price), montré tour à tour en roupies, dollars australiens, dollars américains, euros et yuans.
   // Taux du jour : Banque centrale européenne, via frankfurter.dev (gratuit, sans compte), gardés 12 h dans le navigateur.
   // Taux de secours (roupies pour 1 unité ; BCE du 17/12/2026) si le service ne répond pas.
@@ -1543,7 +1558,10 @@
 
     /* --- accueil : la souris révèle une photo cachée --- */
     var canvas = document.querySelector("[data-reveal]");
-    if (canvas && !reduceMotion && window.matchMedia("(hover: hover)").matches) {
+    if (canvas && !reduceMotion && window.matchMedia("(hover: hover)").matches && !window.RumahReveal && desktopJs["reveal-webgl"]) {
+      desktopJs["reveal-webgl"].then(function () { if (canvas.isConnected) startReveal(canvas); });   // le script arrive juste après main.js
+    } else if (canvas && !reduceMotion && window.matchMedia("(hover: hover)").matches) startReveal(canvas);
+    function startReveal(canvas) {
       var revealSrc = window.RUMAH_REVEAL_SRC || canvas.getAttribute("data-reveal");  // la version intégrée passe aussi en file://
       // version WebGL (bords organiques, traînée liquide) ; si le navigateur la refuse, version 2D
       canvas.onRevealFail = function () {
@@ -1554,6 +1572,35 @@
       };
       if (!(window.RumahReveal && window.RumahReveal(canvas, revealSrc))) canvas.onRevealFail();
     }
+
+    /* --- téléphone, module dans un héros (Villas, Book now) : le bouton ouvre le module en plein écran ;
+       le formulaire passe dans <body> le temps de l'ouverture (rien autour ne le décale), puis revient à sa place (Florian, 20/12) --- */
+    document.querySelectorAll(".hero > .booking-wrap .booking-sheet-open").forEach(function (openBtn) {
+      var wrap = openBtn.parentNode, form = wrap.querySelector("form.booking");
+      if (!form) return;
+      var home = form.nextSibling, closeBtn = form.querySelector(".booking-sheet-close");
+      var close = function () {
+        if (!form.classList.contains("is-sheet")) return;
+        form.querySelectorAll("[data-booking-close]").forEach(function (b) { if (!form.querySelector(".booking-calendar").hidden) b.click(); });
+        var menu = form.querySelector(".booking-menu"); if (menu && !menu.hidden) form.querySelector(".booking-guests-toggle").click();
+        form.classList.remove("is-sheet");
+        document.documentElement.classList.remove("has-booking-sheet");
+        wrap.insertBefore(form, home);
+        openBtn.setAttribute("aria-expanded", "false");
+        openBtn.focus();
+      };
+      on(openBtn, "click", function () {
+        document.body.appendChild(form);
+        form.classList.add("is-sheet");
+        document.documentElement.classList.add("has-booking-sheet");
+        openBtn.setAttribute("aria-expanded", "true");
+        var first = form.querySelector(".booking-date"); if (first) first.focus();
+      });
+      if (closeBtn) on(closeBtn, "click", close);
+      on(document, "keydown", function (e) { if (e.key === "Escape" && form.classList.contains("is-sheet") && form.querySelector(".booking-calendar").hidden) close(); });
+      on(window, "resize", function () { if (!matchMedia("(max-width: 810px)").matches) close(); });
+      cleanups.push(close);
+    });
 
     /* page Journal : le champ de photos du héros (survol) est retiré (Florian, 20/12) */
 
@@ -1684,7 +1731,8 @@
     place();
     window.addEventListener("resize", place);
     intro.addEventListener("wheel", function (e) { e.preventDefault(); }, { passive: false });   // pas de défilement pendant l'intro
-    imgs.forEach(function (im) { im.src = im.getAttribute("data-src"); });
+    var smallIntro = window.matchMedia("(max-width: 810px)").matches;   // téléphone : le cadre est petit, les photos de 400 px suffisent (assets/img/s/)
+    imgs.forEach(function (im) { var src = im.getAttribute("data-src"); im.src = smallIntro ? src.replace("img/bande-", "img/s/bande-") : src; });
     var loaded = Promise.all(imgs.map(function (im) { return im.decode ? im.decode().catch(function () {}) : Promise.resolve(); }));
     var cap = new Promise(function (r) { setTimeout(r, 2000); });   // connexion lente : on n'attend pas plus
     Promise.race([loaded, cap]).then(function () {
