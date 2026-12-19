@@ -311,7 +311,7 @@ a.link:hover { border-color: currentColor; }
 .slideshow-controls button:hover { opacity: .8; }
 
 /* --- questions fréquentes ----------------------------------------------------- */
-.faq { width: min(952px, 100%); margin: 0 auto; padding: var(--space-60) 0 var(--space-30); }
+.faq { width: min(952px, 100% - 2 * var(--gutter)); margin: 0 auto; padding: var(--space-60) 0 var(--space-30); }   /* ses marges sur téléphone et tablette : la largeur, pas le padding (19/12) */
 .faq details { border-bottom: 1px solid var(--sand-10); }
 .faq summary { display: flex; justify-content: space-between; align-items: center; gap: var(--space-6); padding: 25px 0; cursor: pointer; list-style: none; }
 .faq summary::-webkit-details-marker { display: none; }
@@ -360,6 +360,7 @@ a.link:hover { border-color: currentColor; }
 .footer-cols > :has(a:hover, a:focus-visible) :is(a, span):not(:hover):not(:focus-visible) { opacity: .4; }
 .footer-logo { margin-top: auto; padding-top: var(--space-20); padding-bottom: 70px; }   /* padding-top : écart minimum si l'écran est bas */
 .logo-mask { display: block; color: var(--sand); }
+.logo-mask .logo-two-lines { display: none; }   /* Manifeste : la version sur deux lignes, pour le téléphone (19/12) */
 .logo-mask svg, .qr svg { display: block; width: 100%; height: 100%; }
 .footer-logo .logo-mask { width: 100%; aspect-ratio: var(--logo-ratio); }
 
@@ -1404,3 +1405,149 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 /* page Journal, héros : champ de photos autour du curseur (main.js, « image-field », 18/12, d'après telescope.fyi) ;
    les photos passent au premier plan, par-dessus le titre « The Journal » (Florian, 18/12) ; le bouton reste cliquable (aucun clic n'est retenu par le champ) */
 .image-field { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+
+/* --- bandeau cookies (js/cookies.js, 19/12) ---------------------------------------------------------------------
+   d'après le bandeau de koto.com : une petite barre en bas à droite, la phrase qui défile sur une ligne, « Decline » et « Accept » en mots, les réglages en trois points ;
+   dans les codes du site : le verre sombre de « Book your stay », le sable, les coins du menu ;
+   « Refuser » a le même poids qu'« Accepter », les cases du détail sont décochées par défaut ; éteint tant que le site ne suit personne */
+.cookie-bar, .cookie-panel {
+  position: fixed; z-index: var(--z-cookies); right: var(--gutter);
+  width: min(420px, 100% - 2 * var(--gutter));
+  background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent); color: var(--nav-text);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
+  border-radius: var(--radius-card);
+  transition: opacity var(--duration-reveal) var(--ease-reveal), translate var(--duration-reveal) var(--ease-reveal), visibility 0s;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .cookie-bar, .cookie-panel { background: var(--nav-bg); } }
+.cookie-bar.is-out, .cookie-panel.is-out { opacity: 0; translate: 0 var(--space-3); visibility: hidden; pointer-events: none;
+                                           transition-delay: 0s, 0s, var(--duration-reveal); }
+.cookie-bar { bottom: 59px; display: flex; align-items: center; gap: var(--space-1); height: 50px; padding: 0 var(--space-1) 0 0; }
+
+/* la phrase défile en boucle, en fondu aux deux bouts ; elle s'arrête au survol et quand un bouton a le focus */
+.cookie-ticker { flex: 1; min-width: 0; margin: 0; overflow: hidden; white-space: nowrap; font-size: var(--small); line-height: var(--label-leading);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent);
+          mask-image: linear-gradient(to right, transparent, #000 var(--space-6), #000 calc(100% - var(--space-6)), transparent); }
+.cookie-ticker-track { display: inline-flex; animation: cookie-ticker var(--ticker-duration, 30s) linear infinite; }
+.cookie-ticker-track > span { padding: 0 var(--space-6); }
+.cookie-bar:is(:hover, :focus-within) .cookie-ticker-track { animation-play-state: paused; }
+@keyframes cookie-ticker { to { transform: translateX(-50%); } }
+
+/* boutons carrés en icônes, comme les intitulés du menu : la pastille noire au survol */
+.cookie-icon { all: unset; box-sizing: border-box; flex: none; display: grid; place-items: center; width: 42px; height: 42px;
+               border-radius: var(--radius); color: var(--nav-text); cursor: pointer; transition: background-color var(--duration-hover); }
+.cookie-icon:hover, .cookie-icon:focus-visible, .cookie-icon[aria-expanded="true"] { background: var(--nav-hover-bg); }
+.cookie-icon:focus-visible { outline: 1px solid var(--nav-text); outline-offset: -1px; }
+/* « Decline » et « Accept » en mots, de même poids (piste A, 19/12) */
+.cookie-word { all: unset; box-sizing: border-box; flex: none; display: flex; align-items: center; height: 42px; padding: 0 var(--space-3);
+               border-radius: var(--radius); color: var(--nav-text); cursor: pointer; font-size: var(--small); line-height: var(--label-leading);
+               white-space: nowrap; transition: background-color var(--duration-hover); }
+.cookie-word:hover, .cookie-word:focus-visible { background: var(--nav-hover-bg); }
+.cookie-word:focus-visible { outline: 1px solid var(--nav-text); outline-offset: -1px; }
+
+/* le détail, au-dessus de la barre */
+.cookie-panel { bottom: calc(59px + 50px + var(--space-2)); max-height: calc(100dvh - 59px - 50px - var(--space-2) - var(--space-6) - 50px - var(--space-6));
+                overflow: auto; padding: var(--space-1) var(--space-1) var(--space-6) var(--space-6); font-size: var(--small); line-height: 1.5; }
+.cookie-panel-head { display: flex; align-items: center; justify-content: space-between; }
+.cookie-panel h2 { margin: 0; font: inherit; font-size: var(--label); line-height: var(--label-leading); }
+.cookie-row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-6); margin-right: var(--space-5);
+              padding: var(--space-4) 0; border-top: 1px solid var(--sand-20); }
+.cookie-row:first-of-type { margin-top: var(--space-3); }
+.cookie-row-text { display: flex; flex-direction: column; gap: var(--space-1); }
+.cookie-row-name { font-size: var(--label); line-height: var(--label-leading); }
+.cookie-always { flex: none; padding-top: 1px; white-space: nowrap; }
+.cookie-switch { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0;
+                 border-radius: var(--radius-round); background: var(--sand-20); cursor: pointer; transition: background-color var(--duration-short) var(--ease-standard); }
+.cookie-switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%;
+                        background: var(--sand); transition: translate var(--duration-short) var(--ease-standard), background-color var(--duration-short); }
+.cookie-switch:checked { background: var(--sand); }
+.cookie-switch:checked::after { background: var(--night); translate: 16px 0; }
+.cookie-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin: var(--space-2) var(--space-5) 0 0; }
+.cookie-btn { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; height: 42px; padding: 0 var(--space-4);
+              border-radius: var(--radius); background: var(--nav-hover-bg); color: var(--nav-text); cursor: pointer;
+              font-size: var(--label); line-height: var(--label-leading); white-space: nowrap;
+              transition: background-color var(--duration-hover), color var(--duration-hover); }
+.cookie-btn:hover, .cookie-btn:focus-visible { background: var(--sand); color: var(--night); }
+.cookie-btn:focus-visible { outline: 1px solid var(--sand); outline-offset: 2px; }
+.cookie-btn-wide { grid-column: 1 / -1; }
+
+/* téléphone : la barre prend toute la largeur entre les marges */
+@media (max-width: 810px) {
+  .cookie-bar, .cookie-panel { left: var(--gutter); width: auto; }
+}
+/* moins d'animations demandé : la phrase ne défile pas, elle passe sur plusieurs lignes */
+@media (prefers-reduced-motion: reduce) {
+  .cookie-bar, .cookie-panel { transition: none; }
+  .cookie-bar { height: auto; padding-block: var(--space-1); }
+  .cookie-ticker { white-space: normal; -webkit-mask-image: none; mask-image: none; padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); }
+  .cookie-ticker-track { display: block; animation: none; }
+  .cookie-ticker-track > span { padding: 0; }
+  .cookie-ticker-track > span + span { display: none; }
+}
+
+/* --- téléphone (Florian, 19/12) -----------------------------------------------------------------------------------
+   simplifier : tout à gauche, plus gros, quitte à prendre plus de lignes ; seuls les blocs de fin de page restent centrés
+   (« The art of staying » de l'accueil, « Oldies but goodies »…) ;
+   - pas d'alinéa : la lecture est plus simple sur un écran étroit ;
+   - grands titres plus gros (« cette titraille, toujours un peu fat ») ; main.js réduit un titre dont un mot seul dépasserait
+     (ex. « kebalikannya. » en indonésien) ;
+   - accueil : dans le héros, seulement « Traditional Rumah » et le prix, et Rumah Kasih sur deux lignes ;
+     les cinq photos après « More than a stay » en pleine largeur, d'un bord à l'autre ;
+   - Villas : pas de photo dans « Escape in Balangan, Uluwatu » */
+@media (max-width: 810px) {
+  .prose > p:not(.label):not(.small):not(.no-indent) { text-indent: 0; }
+  .display:not(.display-xl), .display.display-one-line { font-size: var(--display-phone); }
+  .display:not(.display-xl):not(.centered) { text-align: left; }
+  .display:not(.centered) .display-line, .display.display-one-line .display-line, .villa-title .display-line,
+  .display:not(.centered) .display-line.photo-right, .display:not(.centered) .display-line.center-end,
+  .display:not(.centered) .display-line.center, .display:not(.centered) .display-line.end {
+    display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; column-gap: .2em; white-space: normal; padding-left: 0;
+  }
+  .display .display-line { flex-wrap: wrap; white-space: normal; }
+  .display .display-line > * { white-space: normal; }
+  .display-xl:has(br) { font-size: min(26vw, calc((100svh - 280px) / 2)); }   /* noms des maisons sur deux lignes : plus gros aussi */
+
+  /* accueil, héros : deux mentions seulement, puis RUMAH / KASIH sur deux lignes (les lettres de KASIH passent dessous) */
+  .hero-labels > :nth-child(2), .hero-labels > :nth-child(4) { display: none; }
+  .hero-labels { flex-wrap: nowrap; justify-content: space-between; }
+  .hero-bottom .hero-logo { width: calc(100% / .531); margin-bottom: calc(100% / .531 / var(--logo-ratio) * 1.08 + 36px); }   /* KASIH au-dessus de la date */
+  .hero-logo .logo-letter:nth-of-type(n+6) { top: 108%; bottom: -108%; }
+  .hero-logo .logo-letter:nth-of-type(6) { left: 0 !important; }        /* K */
+  .hero-logo .logo-letter:nth-of-type(7) { left: 8.504% !important; }   /* A */
+  .hero-logo .logo-letter:nth-of-type(8) { left: 18.565% !important; }  /* S */
+  .hero-logo .logo-letter:nth-of-type(9) { left: 28.648% !important; }  /* I */
+  .hero-logo .logo-letter:nth-of-type(10) { left: 32.973% !important; } /* H */
+
+  /* accueil : les photos du collage en pleine largeur, d'un bord à l'autre ; la légende garde la marge */
+  .collage.collage-home { padding: 0; }
+  .collage.collage-home figure, .collage.collage-home figure:nth-of-type(even) { width: 100%; margin-left: 0; }
+  .collage.collage-home figcaption { padding: 0 var(--gutter); }
+
+  /* Manifeste : OLDIES / BUT / GOODIES à gauche sur trois lignes, la vidéo seule au centre du héros ;
+     « Sometimes… » et « Is continuity. » se suivent ; RUMAH / KASIH sur deux lignes, sur toute la largeur */
+  .hero .hero-bottom:has(video) { top: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hero .display:has(video):not(.journal-title) .display-line { flex-direction: column; align-items: flex-start; }
+  .hero .display:has(video):not(.journal-title) .hw-media, .hero .display:has(video):not(.journal-title) .display-line > video { position: absolute; left: 50%; top: 42%; translate: -50% -50%; }   /* au centre de l’espace au-dessus du titre, comme sur l’accueil */
+  .continuity { gap: 0; }
+  .logo-mask .logo-one-line { display: none; }
+  .logo-mask:has(.logo-two-lines) { aspect-ratio: 511 / 302; }
+  .logo-mask .logo-two-lines { display: block; width: 100%; height: 100%; }
+
+  /* Journal : pas de champ de photos ; THE / JOURNAL sur deux lignes, au centre, la vidéo au-dessus ;
+     la première photo et celles des collages sur toute la largeur (dans les marges), la première bien moins haute ; citation un peu plus grosse */
+  .image-field { display: none; }
+  .journal-title { flex-direction: column; gap: var(--space-2); text-align: center; }
+  .journal-title > .hw-media, .journal-title > video { order: -1; margin-bottom: var(--space-4); }
+  .journal-first { padding: 0 var(--gutter) !important; }
+  .journal-first .full-photo { height: auto !important; min-height: 0; aspect-ratio: 4 / 5; }
+  .collage figure:nth-of-type(even), .collage #waves-dont-care { width: 100%; margin-left: 0; }
+  .quote { font-size: 26px; }
+
+  /* Book now : la photo de « Here when you need us » en tout petit, juste au-dessus du titre, à la taille de la vidéo de « Oldies but goodies » (Villas) */
+  .section:has(> .contact) { display: flex; flex-direction: column; }
+  .section:has(> .contact) > .contact { display: contents; }
+  .section > .contact > img { order: -1; width: calc(var(--display-phone) * .52); height: calc(var(--display-phone) * .72); aspect-ratio: auto; margin-bottom: var(--space-4); }
+  .section > .contact > .prose { margin-top: var(--space-20); }
+
+  /* Villas : la photo du titre « Escape in Balangan, Uluwatu » est retirée */
+  .display-line img.title-photo, .display-line .hw-media:has(img.title-photo) { display: none; }
+}

@@ -467,7 +467,9 @@
     var sync = function () {
       queued = false;
       var footer = document.querySelector(".site-footer");   // change à chaque page : on le cherche à chaque fois
-      var atFooter = footer && footer.getBoundingClientRect().top <= window.innerHeight / 2;
+      var fr = footer && footer.getBoundingClientRect();
+      /* footer plus haut que l'écran (téléphone) : la barre ne revient qu'à la fin, sous le grand logo, pour ne pas passer sur les liens (19/12) */
+      var atFooter = fr && (fr.height > window.innerHeight ? fr.bottom <= window.innerHeight + 2 : fr.top <= window.innerHeight / 2);
       var mapPage = document.body.classList.contains("page-map");   // page Carte (18/12) : la barre ne paraît qu'au footer (en haut, la carte prend la place)
       bar.classList.toggle("is-hidden", mapPage ? !atFooter : window.scrollY > 40 && !atFooter);
     };
@@ -557,7 +559,22 @@
 
   /* =================== CONTENU DE LA PAGE : à chaque page =================== */
 
+  /* téléphone : un grand titre dont un mot seul dépasse la largeur est réduit juste assez (19/12) */
+  function fitTitles() {
+    var phone = window.matchMedia("(max-width: 810px)").matches;
+    document.querySelectorAll("main .display").forEach(function (h) {
+      h.style.fontSize = "";
+      if (!phone) return;
+      var fs = parseFloat(getComputedStyle(h).fontSize), lines = h.querySelectorAll(".display-line"), n = 0;
+      var over = function () { for (var i = 0; i < lines.length; i++) if (lines[i].scrollWidth > lines[i].clientWidth + 1) return true; return false; };
+      while (n++ < 40 && over()) { fs *= 0.97; h.style.fontSize = fs + "px"; }
+    });
+  }
+  window.addEventListener("resize", function () { fitTitles(); });
+
   function initPage() {
+    fitTitles();
+    if (document.fonts) document.fonts.ready.then(fitTitles);
     /* --- titres des héros (toutes les pages) : même arrivée que le logo de l'accueil, mot après mot et,
        dans chaque mot, lettre par lettre ; chaque lettre remonte dans son propre cadre (coupé en haut et en bas). En tête d'initPage :
        les vidéos du titre sont déplacées dans leur cadre avant que l'observateur des vidéos ne les prenne en charge --- */
@@ -1528,7 +1545,7 @@
        Le point suivi rattrape le curseur avec un léger retard ; le champ grandit en 0,6 s quand la souris entre dans le héros et s'éteint
        en 0,6 s quand elle sort. Au doigt (pas de survol), le point suit tout seul une boucle. Photos : celles de la page. */
     var field = document.querySelector("[data-image-field]");
-    if (field && !reduceMotion) (function () {
+    if (field && !reduceMotion && !window.matchMedia("(max-width: 810px)").matches) (function () {   // pas sur téléphone (Florian, 19/12)
       var host = field.parentElement, ctx = field.getContext("2d"), touch = !window.matchMedia("(hover: hover)").matches;
       var srcs = [];
       document.querySelectorAll("main img").forEach(function (im) { var s = im.getAttribute("src"); if (s && srcs.indexOf(s) < 0 && im !== field) srcs.push(s); });

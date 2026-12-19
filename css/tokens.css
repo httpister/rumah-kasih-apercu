@@ -197,6 +197,7 @@
   --z-bottom-bar: 40;
   --z-video-card: 45;
   --z-menu: 50;                               /* menu du haut */
+  --z-cookies: 55;                            /* bandeau cookies : devant le menu, sous l'intro */
   --z-intro: 60;                              /* intro de l'accueil */
   --z-player: 70;                             /* lecteur vidéo plein écran : devant tout */
 }
@@ -220,8 +221,9 @@
    ========================================================================= */
 @media (max-width: 810px) {
   :root {
-    --gutter: 20px;          /* téléphone : marge resserrée */
+    --gutter: 16px;          /* téléphone : 16 px à gauche et à droite, partout (Florian, 19/12) */
     --section: 120px;        /* téléphone : espace avant un intertitre, fixe */
     --display-xl: 17.5vw;    /* téléphone : le très grand titre suit la largeur */
+    --display-phone: 20vw;   /* téléphone : grands titres plus gros, « un peu fat », calés à gauche (Florian, 19/12) ; 75 px sur 375 */
   }
 }
