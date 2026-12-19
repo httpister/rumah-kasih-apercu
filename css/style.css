@@ -1529,8 +1529,10 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .hero .display:has(video):not(.journal-title) .hw-media, .hero .display:has(video):not(.journal-title) .display-line > video { position: absolute; left: 50%; top: 42%; translate: -50% -50%; }   /* au centre de l’espace au-dessus du titre, comme sur l’accueil */
   .continuity { gap: 0; }
   .logo-mask .logo-one-line { display: none; }
-  .logo-mask:has(.logo-two-lines) { aspect-ratio: 511 / 302; }
-  .logo-mask .logo-two-lines { display: block; width: 100%; height: 100%; }
+  .logo-mask:has(.logo-two-lines) { aspect-ratio: auto; height: auto; }
+  .logo-mask .logo-two-lines { display: flex; flex-direction: column; gap: 6%; }   /* deux dessins recadrés (RUMAH, KASIH), sans <use> : Safari les dessinait en double (20/12) */
+  .logo-mask .logo-two-lines svg { width: 100%; height: auto; aspect-ratio: 517 / 144; overflow: hidden; }
+  .logo-mask .logo-two-lines svg + svg { width: 78.6%; aspect-ratio: 406.4 / 144; }
 
   /* Journal : pas de champ de photos ; THE / JOURNAL sur deux lignes, au centre, la vidéo au-dessus ;
      la première photo et celles des collages sur toute la largeur (dans les marges), la première bien moins haute ; citation un peu plus grosse */
