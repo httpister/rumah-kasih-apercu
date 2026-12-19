@@ -457,7 +457,7 @@ a.link:hover { border-color: currentColor; }
               max-width: calc(100% - 2 * var(--space-2)); }   /* intitulés un peu plus espacés (Florian, 20/12) ; très petit écran : les intitulés se resserrent au lieu de déborder */
   .site-nav a { padding-block: 10px; }
   .bottom-bar { column-gap: var(--space-5); }
-  .bottom-bar .bar-time, .bottom-bar .bar-coord { display: none; }
+  .bottom-bar .bar-date, .bottom-bar .bar-coord { display: none; }   /* en bas à gauche, l'heure seule à la place de la date (Florian, 20/12) */
   .bottom-bar .bar-place { margin-left: auto; }   /* téléphone : la date à gauche, le lieu à droite */
   .video-card { display: none; } /* sur téléphone elle cacherait le texte */
   .video-card-thumb { width: 52px; height: 40px; }
@@ -492,7 +492,8 @@ a.link:hover { border-color: currentColor; }
   .hero-labels > :last-child { margin-left: 0; }
   .hero-bottom { bottom: var(--space-30); }
   .houses-video, .houses-video-grain { top: var(--space-25); width: 80px; height: 110px; }
-  .hero-loop, .hero-loop-grain { height: 110px; }   /* la vidéo du héros fait exactement la taille de celle de « Houses that carry a story » (Florian, 20/12) */
+  .hero-loop, .hero-loop-grain { height: 110px; }
+  .houses-video, .houses-video-grain { display: none; }   /* plus de vidéo à côté de « Houses that carry a story » (Florian, 20/12) */   /* la vidéo du héros fait exactement la taille de celle de « Houses that carry a story » (Florian, 20/12) */
   .balangan-cols { grid-template-columns: 1fr; }
   .photo-pair { grid-template-columns: 1fr; padding: 0 var(--gutter); }
   .photo-pair figure:last-child { grid-column: 1; margin-top: var(--space-15); }
@@ -659,6 +660,7 @@ html { background: var(--night); }
 .hero-stack { position: relative; }
 .hero-stack > .hero { position: sticky; top: 0; z-index: 0; }
 .hero-stack > .full-photo { z-index: 1; }
+@media (max-width: 810px) { .hero-stack > .hero { position: relative; } }   /* téléphone : la photo du surfeur ne recouvre pas le héros, elle vient juste en dessous (Florian, 20/12) */
 
 /* Coins arrondis (4 px, comme l'image du héros de l'accueil) sur tous les visuels du site,
    sauf les photos plein écran (bord à bord). Les bandes, la galerie, les diaporamas… ont déjà les leurs plus haut. */
