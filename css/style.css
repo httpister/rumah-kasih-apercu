@@ -992,6 +992,9 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .hero:has(> .booking-wrap) { overflow: visible; overflow-x: clip; }   /* le calendrier peut déborder sous le héros ; les photos qui défilent restent dans la largeur */
 .hero > .booking-wrap.is-standalone { position: absolute; z-index: 5; left: 0; right: 0; top: 50%; translate: 0 -50%; padding-top: 0; padding-bottom: 0; }
 .hero > .booking-wrap .booking-price { margin-top: var(--space-6); text-align: center; }   /* comme sur l'accueil et Villas : centré, au même écart sous le module */
+.hero > .booking-wrap .booking { z-index: 2; }   /* le menu des voyageurs passe au premier plan, au-dessus du prix (Florian, 20/12) */
+.hero > .booking-wrap .booking-price { transition: opacity var(--duration-short); }
+.hero > .booking-wrap:has(.booking-menu:not([hidden]), .booking-calendar:not([hidden])) .booking-price { opacity: 0; }   /* menu ou calendrier ouvert : le prix s'efface */
 .contact > .qr-block { width: 260px; margin: 0; justify-self: end; }   /* Book now, « Here when you need us » : le QR à la place de la photo (Florian, 20/12) */
 .contact > .qr-block .qr-card-code { width: 260px; padding: 20px; }
 .qr-block.qr-block-hero { position: absolute; z-index: 2; top: calc(var(--space-6) + 50px + var(--space-15)); right: var(--gutter); width: 200px; margin: 0; }
