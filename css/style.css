@@ -984,6 +984,18 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .qr-block.qr-block-top { margin: 0 auto var(--space-40); }
 @media (max-width: 810px) { .qr-block.qr-block-top { margin: 0 auto var(--space-25); } }
 /* Book now : le QR WhatsApp dans le héros, en haut à droite, sous « Book your stay » (un peu plus bas) et plus petit (18/12) */
+/* Book now : le module de réservation au centre du héros, le titre en bas ; le QR WhatsApp juste après le héros (Florian, 20/12) */
+.hero:has(> .booking-wrap) { display: flex; flex-direction: column; height: auto; min-height: 100vh; overflow: visible; padding-top: calc(var(--space-6) + 50px + var(--space-15)); }
+.hero > .booking-wrap.is-standalone { margin: auto 0; padding-top: var(--space-6); padding-bottom: var(--space-6); }
+.hero:has(> .booking-wrap) .hero-bottom { position: static; margin: 0 var(--gutter) var(--space-20); }
+.qr-block.qr-block-after { width: 200px; margin: var(--cta-gap, 200px) auto 0; }
+.qr-block-after .qr-card-code { width: 200px; padding: 16px; }
+.qr-block-after + .cta-stay { padding-top: var(--space-30); }
+@media (max-width: 810px) {
+  .hero:has(> .booking-wrap) { padding-top: 72px; }
+  .hero:has(> .booking-wrap) .hero-bottom { margin-bottom: var(--space-30); }
+  .qr-block.qr-block-after { margin-top: var(--space-60); }
+}
 .qr-block.qr-block-hero { position: absolute; z-index: 2; top: calc(var(--space-6) + 50px + var(--space-15)); right: var(--gutter); width: 200px; margin: 0; }
 .qr-block-hero .qr-card-code { width: 200px; padding: 16px; }
 @media (max-width: 810px) {
