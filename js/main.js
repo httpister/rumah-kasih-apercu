@@ -1093,7 +1093,7 @@
             li.classList.add("is-open");
             showRoute(li);
           }
-          map.fitBounds(bb, { padding: exploring ? { top: 230, bottom: 150, left: 115, right: 115 }   // plein écran téléphone : sous la fiche du lieu, au-dessus des fiches du bas
+          map.fitBounds(bb, { padding: exploring ? { top: 190, bottom: 210, left: 115, right: 115 }   // plein écran téléphone : sous la fiche du lieu, au-dessus des fiches du bas
                                    : small ? { top: 190, bottom: 60, left: 110, right: 170 } : { top: 260, bottom: 120, left: 140, right: 250 }, maxZoom: 15.5, speed: 0.9 });
           map.once("moveend", open);
           setTimeout(open, 3000);   // si la carte n'a pas eu à bouger
@@ -1213,8 +1213,9 @@
           bar.className = "map-chips"; row.className = "map-chips-row";
           shut.type = "button"; shut.className = "map-chips-close";
           shut.setAttribute("aria-label", ({ fr: "Fermer la carte", id: "Tutup peta" })[lang] || "Close map");
-          bar.appendChild(row); bar.appendChild(shut);
-          list.parentNode.insertBefore(bar, list);
+          bar.appendChild(row);
+          list.insertBefore(bar, list.firstChild);   // les catégories en bas, juste au-dessus des fiches (Florian, 20/12)
+          list.parentNode.insertBefore(shut, list);  // la croix seule, en haut à droite
           var focused = null, settle = 0;
           var chips = cats.map(function (sec) {
             var c = document.createElement("button");
@@ -1296,7 +1297,7 @@
           };
           on(shut, "click", function () { frame._phoneExplore(false); });
           on(document, "keydown", function (e) { if (e.key === "Escape" && html.classList.contains("is-map-explore")) frame._phoneExplore(false); });
-          cleanups.push(function () { html.classList.remove("is-map-explore"); frame._phoneExplore = null; frame._syncCard = null; if (bar.parentNode) bar.parentNode.removeChild(bar); });
+          cleanups.push(function () { html.classList.remove("is-map-explore"); frame._phoneExplore = null; frame._syncCard = null; if (bar.parentNode) bar.parentNode.removeChild(bar); if (shut.parentNode) shut.parentNode.removeChild(shut); });
         }
       }
 

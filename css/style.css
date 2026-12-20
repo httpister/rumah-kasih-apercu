@@ -1661,16 +1661,16 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .is-map-explore .map-page .map-frame, .is-map-explore .map-page .map-frame.is-ready { position: fixed; z-index: calc(var(--z-player) + 5); inset: 0;
     width: auto; height: auto; margin: 0; aspect-ratio: auto; border-radius: 0; clip-path: none; transition: none; }
   .is-map-explore .map-explore { display: none; }
-  /* en haut : les catégories (elles défilent de côté) et la croix */
-  .is-map-explore .map-chips { position: fixed; z-index: calc(var(--z-player) + 6); top: calc(env(safe-area-inset-top) + var(--space-3)); left: 0; right: 0;
-    display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 0; }
-  .map-chips-row { flex: 1; display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding: 0 0 0 var(--space-3); scroll-padding: 0 var(--space-3); }
+  /* en bas, au-dessus des fiches : les catégories, qui défilent de côté sur toute la largeur ; en haut à droite : la croix seule (Florian, 20/12) */
+  .is-map-explore .map-chips { display: block; }
+  .map-chips-row { display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding: var(--space-2) var(--space-8); scroll-padding: 0 var(--space-8); }   /* place pour l’ombre des boutons */
   .map-chips-row::-webkit-scrollbar { display: none; }
   .map-chip, .map-chips-close { all: unset; box-sizing: border-box; flex: none; height: 36px; border-radius: var(--radius-round); background: var(--palette-white); color: var(--palette-night);
     font-family: var(--font-body); font-size: 13px; line-height: 36px; cursor: pointer; box-shadow: 0 2px 10px rgb(29 29 29 / .12); transition: background-color var(--duration-hover), color var(--duration-hover); }
   .map-chip { padding: 0 var(--space-4); white-space: nowrap; }
   .map-chip[aria-pressed="true"] { background: var(--palette-night); color: var(--palette-sand); }
-  .map-chips-close { position: relative; width: 36px; }
+  .map-chips-close { position: fixed; z-index: calc(var(--z-player) + 6); top: calc(env(safe-area-inset-top) + var(--space-3)); right: var(--space-3); width: 36px; }
+  html:not(.is-map-explore) .map-chips-close { display: none; }
   .map-chips-close::before, .map-chips-close::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
   .map-chips-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
   .map-chip:focus-visible, .map-chips-close:focus-visible { outline: 1px solid var(--palette-night); outline-offset: 2px; }
