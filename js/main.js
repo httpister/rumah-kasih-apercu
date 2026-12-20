@@ -1945,7 +1945,11 @@
     var hash = new URL(url).hash;
     var target = hash && document.getElementById(decodeURIComponent(hash.slice(1)));
     smooth.stop();
-    window.scrollTo(0, target ? target.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0) : 0);
+    // nouvelle page : en haut, d'un coup (sans le défilement doux du CSS, que l'iPhone pouvait arrêter en route : Around us s'ouvrait sur le footer, Florian 20/12)
+    var rootEl = document.documentElement, was = rootEl.style.scrollBehavior;
+    rootEl.style.scrollBehavior = "auto";
+    window.scrollTo({ top: target ? target.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(target).scrollMarginTop) || 0) : 0, left: 0, behavior: "instant" });
+    rootEl.style.scrollBehavior = was;
     smooth.sync();
     return loadScripts(scripts);
   }

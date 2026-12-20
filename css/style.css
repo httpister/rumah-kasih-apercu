@@ -1646,7 +1646,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 @media (max-width: 810px) {
   .page-map .map-split { grid-template-areas: "intro" "map" "addr"; }
   .page-map .map-intro { display: contents; }
-  .page-map .map-intro > div { grid-area: intro; padding: calc(var(--space-3) + 44px + var(--space-10)) var(--gutter) var(--space-10); }
+  .page-map .map-intro > div { grid-area: intro; padding: calc(var(--space-3) + 44px + var(--space-40)) var(--gutter) var(--space-10); }   /* beaucoup d'espace au-dessus du titre (Florian, 20/12) */
   .page-map .map-address { grid-area: addr; padding: var(--space-10) var(--gutter) var(--space-15); }
   html:not(.is-map-explore) .page-map .map-list { display: none; }
   .page-map .map-controls, .page-map .map-reset { display: none; }
