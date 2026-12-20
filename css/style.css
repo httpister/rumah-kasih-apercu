@@ -1689,14 +1689,13 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .is-map-explore .map-place-thumb { width: 84px; height: 64px; background: color-mix(in srgb, var(--palette-night) 8%, transparent); color: color-mix(in srgb, var(--palette-night) 45%, transparent); }
 }
 
-/* Around us, téléphone : « Around Rumah Kasih » (et sa traduction) sur une seule ligne, sur toute la largeur (Florian, 20/12) ; « Around us » sur ordinateur */
+/* Around us, téléphone : « Around Rumah Kasih » (et sa traduction), au corps des titres de héros (Florian, 20/12) ; « Around us » sur ordinateur */
 .map-title-phone { display: none; }
 @media (max-width: 810px) {
   .page-map .map-title-wide { display: none; }
   .page-map .map-title-phone { display: inline; }
-  .page-map .map-title { width: auto; white-space: nowrap; font-size: calc((100vw - 2 * var(--gutter)) / 8.06); }   /* 8,06 : largeur du titre pour 1 px de corps */
-  html[lang="fr"] .page-map .map-title { font-size: calc((100vw - 2 * var(--gutter)) / 9.08); }
-  html[lang="id"] .page-map .map-title { font-size: calc((100vw - 2 * var(--gutter)) / 8.84); }
+  /* même corps que les autres titres de héros (Oldies but goodies sur Manifeste…) : le titre passe donc sur plusieurs lignes (Florian, 20/12 ; avant : une seule ligne, plus petit) */
+  .page-map .map-title, html[lang="fr"] .page-map .map-title { width: auto; white-space: normal; font-size: var(--display-phone); }
 }
 
 /* étiquette, comme « 100 m² » des pages Rumah : le numéro à copier et « View in Google Maps » (Around us, Florian 20/12) */
@@ -1725,7 +1724,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 @media (max-width: 810px) {
   main .col-left.prose + .col-right.prose { margin-top: calc(var(--text-leading) * 1em); }
   /* « More than a stay » : plus d'espace entre la colonne de gauche et celle de droite (Original House / Designed for 2 adults) (Florian, 20/12) */
-  .features { column-gap: var(--space-8); }
+  .features, .features.three { grid-template-columns: 2fr minmax(max-content, 1fr); column-gap: var(--space-8); }   /* la colonne de droite (Designed…, Balangan…) bien à droite, au même endroit sur l'accueil et sur Villas (Florian, 20/12) */
 }
 
 /* téléphone : sous un grand titre, le texte arrive toujours au même écart, celui de « More than a stay » → « Original House » (80 px de marge) (Florian, 20/12) */
