@@ -332,7 +332,7 @@
       if (video.getAttribute("data-src") !== base) {
         video.setAttribute("data-src", base);
         video.innerHTML = /\.mp4$/.test(base) ? '<source src="' + base + '" type="video/mp4">'   // un seul fichier (le film en HD)
-          : '<source src="' + base + '.webm" type="video/webm"><source src="' + base + '.mp4" type="video/mp4">';
+          : '<source src="' + base + '.webm" type=\'video/webm; codecs="vp9"\'><source src="' + base + '.mp4" type="video/mp4">';   // codec précisé : un iPhone qui ne lit pas le VP9 prend le mp4
         video.load();
       } else {
         video.currentTime = 0;
