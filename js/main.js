@@ -1241,34 +1241,38 @@
       cleanups.push(function () { near.disconnect(); });
     });
 
-    /* --- vidéos de la page : elles se chargent et jouent à l'approche, et se mettent en pause hors de l'écran --- */
-    var lazyVideos = document.querySelectorAll("video[data-autoplay]");
-    if (lazyVideos.length && "IntersectionObserver" in window) {
-      var videoObserver = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          var v = entry.target;
-          if (entry.isIntersecting) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-          else if (!v.paused) v.pause();
-        });
-      }, { rootMargin: "600px 0px" });
-      lazyVideos.forEach(function (v) { videoObserver.observe(v); });
-      // iPhone en mode économie d'énergie : la lecture automatique est refusée ; au premier toucher, les vidéos visibles repartent (Florian, 20/12)
-      var replay = function () {
-        lazyVideos.forEach(function (v) {
-          var r = v.getBoundingClientRect();
-          if (v.paused && r.bottom > 0 && r.top < window.innerHeight) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
-        });
-      };
-      on(document, "touchend", replay, { passive: true });
-      on(document, "click", replay);
-      cleanups.push(function () { videoObserver.disconnect(); });
-    } else {
-      lazyVideos.forEach(function (v) { v.autoplay = true; v.play(); });
+    /* --- vidéos en boucle (toutes les pages) : elles se chargent à l'approche, jouent dès qu'elles sont à l'écran
+       et se mettent en pause loin de l'écran.
+       iPhone (Florian, 20/12) : Safari met lui-même en pause une vidéo sortie de l'écran, et peut effacer son image ;
+       elle est donc relancée chaque fois qu'elle revient à l'écran, au retour sur la page (onglet, page précédente)
+       et au premier toucher (mode économie d'énergie). Son image d'attente reste derrière elle : jamais de case vide. --- */
+    var loopVideos = [];
+    var playIt = function (v) { v.preload = "auto"; if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } };
+    var onScreen = function (v) { var r = v.getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < window.innerHeight; };
+    var nearIO = "IntersectionObserver" in window && new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) e.target.preload = "auto"; else if (!e.target.paused) e.target.pause(); });
+    }, { rootMargin: "600px 0px" });
+    var seenIO = "IntersectionObserver" in window && new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) { if (e.isIntersecting) playIt(e.target); });
+    });
+    function watchVideo(v) {
+      if (loopVideos.indexOf(v) > -1) return;
+      loopVideos.push(v);
+      if (v.poster) v.style.background = 'url("' + v.poster + '") center / cover no-repeat';
+      if (!nearIO) { playIt(v); return; }
+      nearIO.observe(v); seenIO.observe(v);
     }
+    var replayVisible = function () { loopVideos.forEach(function (v) { if (onScreen(v)) playIt(v); }); };
+    on(document, "touchend", replayVisible, { passive: true });
+    on(document, "click", replayVisible);
+    on(window, "pageshow", replayVisible);
+    on(document, "visibilitychange", function () { if (!document.hidden) replayVisible(); });
+    cleanups.push(function () { if (nearIO) { nearIO.disconnect(); seenIO.disconnect(); } });
+    document.querySelectorAll("video[data-autoplay]").forEach(watchVideo);
 
     /* --- petite vidéo « The Endless Uluwatu » : visible (et lue) seulement sur Overview et Villas --- */
     document.querySelectorAll(".video-card video").forEach(function (v) {
-      if (document.body.classList.contains("has-video-card")) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      if (document.body.classList.contains("has-video-card")) watchVideo(v);
       else v.pause();
     });
 
@@ -1459,7 +1463,7 @@
        mouvement réduit : elle reste sur cette image --- */
     document.querySelectorAll("video.hero-loop").forEach(function (v) {
       if (reduceMotion) return;
-      afterIntro(function () { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function () {}); });
+      afterIntro(function () { watchVideo(v); playIt(v); });
     });
 
     /* --- héros de l'accueil : au scroll, la vidéo du centre remonte légèrement, au cinquième de la vitesse du scroll,

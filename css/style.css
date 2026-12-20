@@ -1578,7 +1578,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 .booking-sheet-open, .booking-sheet-head, .booking-submit-sheet { display: none; }
 @media (max-width: 810px) {
   .hero > .booking-wrap .booking-sheet-open { display: block; margin: 0 auto; -webkit-appearance: none; appearance: none; border: 0; font-family: var(--font-body); font-weight: 400; letter-spacing: inherit; cursor: pointer; }
-  .hero > .booking-wrap.is-standalone { top: 36%; }   /* plus haut : le bouton et le prix restent au-dessus des titres sur 3 lignes (français) */
+  .hero > .booking-wrap.is-standalone { top: 42%; }   /* un peu plus au centre de la hauteur (Florian, 20/12) ; le bouton et le prix restent au-dessus des titres sur 3 lignes (français) */
   .hero > .booking-wrap .booking { display: none; }
   .hero > .booking-wrap .booking-status:empty { display: none; }
   .booking.is-sheet { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: var(--z-player); margin: 0; width: auto;
@@ -1630,3 +1630,10 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 /* téléphone : les titres VTC Carrie arrivent au défilement lettre par lettre, sans le fondu du bloc,
    qui masquait la montée des lettres (Florian, 20/12) */
 @media (max-width: 810px) { .js .display.reveal.hero-words { opacity: 1; transform: none; transition: none; } }
+
+/* téléphone : aucun paragraphe sur toute la largeur (Florian, 20/12).
+   Aligné à gauche : trois marges à droite (16 + 32 px). Centré : trois marges de chaque côté. */
+@media (max-width: 810px) {
+  main .prose p, main .continuity p, main .faq details > p, main .section-tight > p { padding-right: calc(var(--gutter) * 2); }
+  main .col-center-narrow > p, main .quote.col-center, main .col-center.prose > p.no-indent { padding-inline: calc(var(--gutter) * 2); }
+}
