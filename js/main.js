@@ -2002,6 +2002,31 @@
     });
   }
 
+  // numéro à copier (Around us, footer) : au clic, il part dans le presse-papiers et « Copied » s'affiche à côté (Florian, 20/12)
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-copy]");
+    if (!b) return;
+    e.preventDefault();
+    var text = b.getAttribute("data-copy");
+    function done() {
+      var tip = b.parentNode.querySelector(".copy-done");
+      if (!tip) return;
+      var l = document.documentElement.lang;
+      tip.textContent = l === "fr" ? "Copié" : l === "id" ? "Disalin" : "Copied";
+      tip.classList.add("is-on");
+      clearTimeout(tip._t);
+      tip._t = setTimeout(function () { tip.classList.remove("is-on"); }, 2000);
+    }
+    function fallback() {
+      var t = document.createElement("textarea");
+      t.value = text; t.setAttribute("readonly", ""); t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); } catch (err) {}
+      t.remove(); done();
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  });
+
   if (layer) {
     if ("scrollRestoration" in history && canSwap) history.scrollRestoration = "manual";
     document.addEventListener("click", function (e) {

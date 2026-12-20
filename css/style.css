@@ -1698,3 +1698,32 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   html[lang="fr"] .page-map .map-title { font-size: calc((100vw - 2 * var(--gutter)) / 9.08); }
   html[lang="id"] .page-map .map-title { font-size: calc((100vw - 2 * var(--gutter)) / 8.84); }
 }
+
+/* étiquette, comme « 100 m² » des pages Rumah : le numéro à copier et « View in Google Maps » (Around us, Florian 20/12) */
+.fact-tag { box-sizing: border-box; display: inline-flex; align-items: center; height: 30px; margin: 0; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-photo);
+            background: color-mix(in srgb, var(--palette-sand) 8%, transparent); color: var(--palette-sand); font-family: var(--font-body); font-size: var(--label); line-height: 1;
+            white-space: nowrap; text-decoration: none; cursor: pointer; transition: background-color var(--duration-hover); }
+.fact-tag:hover { background: color-mix(in srgb, var(--palette-sand) 16%, transparent); }
+.fact-tag:focus-visible { outline: 1px solid var(--palette-sand); outline-offset: 2px; }
+.map-address .fact-tag { margin-top: var(--space-1); }
+/* numéro copié au clic : « Copied » s'affiche à côté puis s'efface (main.js) ; Around us et footer */
+.copy-row { display: inline-flex; align-items: center; gap: var(--space-3); }
+.copy-done { font-size: var(--small); opacity: 0; transition: opacity var(--duration-short); }
+.copy-done.is-on { opacity: .7; }
+.footer-cols .copy-row { display: flex; align-items: baseline; width: auto; }
+.footer-cols .copy-done { display: inline; font-size: var(--small); line-height: 1; text-transform: none; }
+.footer-cols .copy-done.is-on { opacity: .7; }
+.footer-copy { all: unset; display: block; font-size: var(--large); line-height: 1.1; text-transform: uppercase; cursor: pointer; transition: opacity var(--duration-short); }
+.footer-copy:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+.footer-cols > :has(.footer-copy:hover, .footer-copy:focus-visible) :is(a, span:not(.copy-row):not(.copy-done)) { opacity: .4; }
+/* téléphone : l'adresse, WhatsApp, le numéro et Google Maps au corps du paragraphe « Located on the Bukit Peninsula… » (Florian, 20/12) */
+@media (max-width: 810px) {
+  .page-map .map-address, .page-map .map-address .fact-tag { font-size: var(--text); }
+}
+
+/* téléphone : paragraphes de deux colonnes l'une sous l'autre (accueil, Manifeste) : entre les deux colonnes, le même écart qu'entre deux paragraphes (Florian, 20/12) */
+@media (max-width: 810px) {
+  main .col-left.prose + .col-right.prose { margin-top: calc(var(--text-leading) * 1em); }
+  /* « More than a stay » : plus d'espace entre la colonne de gauche et celle de droite (Original House / Designed for 2 adults) (Florian, 20/12) */
+  .features { column-gap: var(--space-8); }
+}
