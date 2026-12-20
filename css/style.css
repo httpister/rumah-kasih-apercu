@@ -468,7 +468,7 @@ a.link:hover { border-color: currentColor; }
   .col-right, .col-left { width: 100%; }
   .two-cols { flex-direction: column; gap: var(--space-8); }
   .strip { padding: var(--space-30) 0; }
-  .strip-track { gap: var(--space-6); }
+  .strip-track { gap: var(--space-3); }   /* téléphone : 12 px entre les photos, fixe pendant le scroll, comme la bande de la FAQ (Florian, 20/12) */
   .features, .features.three { grid-template-columns: 1fr 1fr; padding-top: var(--space-20); padding-bottom: var(--space-20); }
   .villa { grid-template-columns: 1fr; padding: var(--space-25) var(--gutter); }
   .villa-text .villa-name { margin-bottom: var(--space-7); }

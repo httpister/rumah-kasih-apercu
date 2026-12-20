@@ -1627,12 +1627,12 @@
                gap: track ? parseFloat(getComputedStyle(track).columnGap) || 0 : 0 };
     }).filter(function (s) { return s.track; });
     if (strips.length && !reduceMotion) {
-      var stripRaf = null;
+      var stripRaf = null, stripPhone = window.matchMedia("(max-width: 810px)");
       var stripState = function (s) {
         var r = s.el.getBoundingClientRect(), vh = window.innerHeight;
         var p = Math.min(1, Math.max(0, (vh - r.top) / (vh + r.height)));   // 0 : la bande entre par le bas, 1 : elle sort par le haut
         p = p + (p * p * (3 - 2 * p) - p) * S.ease;                          // ease-in-out : démarre et finit en douceur
-        var gap = s.gap * (S.gapIn + (S.gapOut - S.gapIn) * p);              // espace entre les photos : de l'entrée à la sortie
+        var gap = stripPhone.matches ? s.gap : s.gap * (S.gapIn + (S.gapOut - S.gapIn) * p);   // espace entre les photos : de l'entrée à la sortie ; téléphone : fixe (Florian, 20/12)
         var n = s.track.children.length - 1;
         var base = s.track.scrollWidth - n * ((s.g === null ? s.gap : s.g) - s.gap);  // largeur sans l'effet d'espace (pas d'emballement)
         var travel = Math.max(0, (base - s.el.clientWidth) * S.travel);
