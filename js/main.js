@@ -1252,6 +1252,15 @@
         });
       }, { rootMargin: "600px 0px" });
       lazyVideos.forEach(function (v) { videoObserver.observe(v); });
+      // iPhone en mode économie d'énergie : la lecture automatique est refusée ; au premier toucher, les vidéos visibles repartent (Florian, 20/12)
+      var replay = function () {
+        lazyVideos.forEach(function (v) {
+          var r = v.getBoundingClientRect();
+          if (v.paused && r.bottom > 0 && r.top < window.innerHeight) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        });
+      };
+      on(document, "touchend", replay, { passive: true });
+      on(document, "click", replay);
       cleanups.push(function () { videoObserver.disconnect(); });
     } else {
       lazyVideos.forEach(function (v) { v.autoplay = true; v.play(); });

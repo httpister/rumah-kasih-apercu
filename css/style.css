@@ -678,7 +678,7 @@ figure.wrap > .full-photo,      /* Journal : la photo sous le héros, cadrée av
 .oldies-title .display-line video { width: 120px; height: 165px; object-fit: cover; translate: 0 .05em; }
 /* téléphone : la vidéo prend la hauteur des capitales de BUT (0,72 em, comme 165 px sur 230 px à l'écran d'ordinateur) */
 @media (max-width: 810px) {
-  .oldies-title .display-line video { width: .52em; height: .72em; }
+  .oldies-title .display-line video { width: .51em; height: .7em; translate: 0 .03em; }   /* calée sur le haut et le bas de BUT (Florian, 20/12) */
 }
 
 /* Photo de villa cliquable : mène à la page de la villa */
@@ -1597,4 +1597,23 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .booking.is-sheet .booking-submit-inline { display: none; }
   .booking.is-sheet .booking-submit-sheet { display: inline; }
   html.has-booking-sheet { overflow: hidden; }
+}
+
+/* téléphone : interlignage des titres VTC Carrie resserré comme RUMAH / KASIH de l'accueil
+   (entre deux lignes, environ 12 % de la hauteur des capitales) (Florian, 20/12) */
+@media (max-width: 810px) {
+  .display { line-height: .8; }
+  .display .display-line { row-gap: 0; }
+}
+
+/* téléphone : le RUMAH KASIH du pied de page sur deux lignes, exactement comme le héros de l'accueil (Florian, 20/12) */
+@media (max-width: 810px) {
+  .footer-logo { overflow-x: clip; }
+  .footer-logo .logo-mask { width: calc(100% / .531); margin-bottom: calc(100% / .531 * 144 / 962 * 1.08); }   /* la place de KASIH (2e ligne) */
+  .footer-logo .logo-letter:nth-of-type(n+6) { top: 108%; bottom: -108%; }
+  .footer-logo .logo-letter:nth-of-type(6) { left: 0 !important; }
+  .footer-logo .logo-letter:nth-of-type(7) { left: 8.504% !important; }
+  .footer-logo .logo-letter:nth-of-type(8) { left: 18.565% !important; }
+  .footer-logo .logo-letter:nth-of-type(9) { left: 28.648% !important; }
+  .footer-logo .logo-letter:nth-of-type(10) { left: 32.973% !important; }
 }
