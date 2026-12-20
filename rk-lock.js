@@ -41,7 +41,16 @@
   var data = JSON.parse(el.textContent);
 
   // remplacer la page n'est possible qu'une fois sa lecture finie : sinon le navigateur ajoute le site à la suite
+  // iPhone : une page écrite par document.write est d'abord mise en page sur 980 px (largeur d'ordinateur), avant que
+  // sa balise viewport ne s'applique : RUMAH KASIH s'affichait un instant sur une ligne. La page reste donc cachée
+  // jusqu'à ce qu'elle ait la largeur de l'écran et que main.js ait posé ses états de départ (Florian, 20/12).
+  var HOLD = '<style id="rk-hold">html{visibility:hidden}</style><script>(function(){var n=0,done=false;' +
+    'function release(){if(done)return;done=true;var s=document.getElementById("rk-hold");if(s)s.parentNode.removeChild(s);}' +
+    'function check(){if(!matchMedia("(hover: none)").matches||document.documentElement.clientWidth<=screen.width+1||n++>90)release();else requestAnimationFrame(check);}' +
+    'document.addEventListener("DOMContentLoaded",function(){requestAnimationFrame(function(){requestAnimationFrame(check);});});' +
+    'setTimeout(release,3000);})();<\/script>';
   function show(html) {
+    html = html.replace(/<head>/i, function (h) { return h + HOLD; });
     var go = function () { document.open(); document.write(html); document.close(); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(go, 0); });
     else setTimeout(go, 0);
