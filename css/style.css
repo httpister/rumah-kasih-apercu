@@ -1407,7 +1407,7 @@ html[lang="fr"] .map-title { width: max-content; white-space: nowrap; }   /* « 
   .map-cat-places { grid-template-columns: 1fr; }
   .map-pill-more { width: 190px; }
   .map-pin:not(.map-home) .map-pill-sub { display: none; }   /* pastilles plus légères : le nom seul */
-  .map-pin:not(.map-home) .map-pill { padding-right: var(--space-3); }
+  .map-pin:not(.map-home) .map-pill { padding-left: var(--space-3); padding-right: var(--space-3); }   /* même marge des deux côtés du nom (Florian, 20/12) */
   .map-pill-title { font-size: 12px; }
   .map-card { width: 220px; }
 }

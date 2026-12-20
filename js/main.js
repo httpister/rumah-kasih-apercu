@@ -1041,6 +1041,7 @@
             if (!wasOpen) li.classList.add("is-open");
             showRoute(wasOpen ? null : li);
             markList(wasOpen ? null : li);
+            if (!wasOpen && frame._syncCard) frame._syncCard(li);   // plein écran téléphone : la fiche du bas passe sur ce lieu
           });
         });
         areas.forEach(function (li) {
@@ -1219,7 +1220,8 @@
             focused = b;
             if (frame._focusPlace) frame._focusPlace(b._pin);
           };
-          var pickCat = function (sec) {
+          var pickCat = function (sec, card) {   // card : la fiche à montrer (lieu touché sur la carte) ; sinon la première, cadrée sur la carte
+            var same = sec.classList.contains("is-current");
             cats.forEach(function (x) { x.classList.toggle("is-current", x === sec); });
             chips.forEach(function (c) {
               var here = c._sec === sec;
@@ -1227,9 +1229,23 @@
               if (here) row.scrollTo({ left: Math.max(0, c.offsetLeft - 12), behavior: reduceMotion ? "auto" : "smooth" });
             });
             var ul = sec.querySelector(".map-cat-places");
+            if (card) {
+              focused = card;   // déjà ouvert sur la carte : la fiche vient seulement au centre
+              var li = card.parentNode;
+              ul.scrollTo({ left: li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, behavior: same && !reduceMotion ? "smooth" : "auto" });
+              return;
+            }
             ul.scrollLeft = 0;
             focused = null;
             focusCard(sec.querySelector(".map-place"));
+          };
+          // un lieu touché sur la carte : sa fiche dans la catégorie en cours, sinon dans la première catégorie qui l'a
+          frame._syncCard = function (pin) {
+            if (!html.classList.contains("is-map-explore")) return;
+            var find = function (sec) { return Array.prototype.filter.call(sec.querySelectorAll(".map-place"), function (b) { return b._pin === pin; })[0]; };
+            var cur = cats.filter(function (x) { return x.classList.contains("is-current"); })[0];
+            var sec = cur && find(cur) ? cur : cats.filter(function (x) { return find(x); })[0];
+            if (sec) pickCat(sec, find(sec));
           };
           // la fiche au centre, une fois le balayage posé, devient le lieu affiché
           cats.forEach(function (sec) {
@@ -1271,7 +1287,7 @@
           };
           on(shut, "click", function () { frame._phoneExplore(false); });
           on(document, "keydown", function (e) { if (e.key === "Escape" && html.classList.contains("is-map-explore")) frame._phoneExplore(false); });
-          cleanups.push(function () { html.classList.remove("is-map-explore"); frame._phoneExplore = null; if (bar.parentNode) bar.parentNode.removeChild(bar); });
+          cleanups.push(function () { html.classList.remove("is-map-explore"); frame._phoneExplore = null; frame._syncCard = null; if (bar.parentNode) bar.parentNode.removeChild(bar); });
         }
       }
 
