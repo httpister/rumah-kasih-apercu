@@ -733,7 +733,7 @@ html[lang="fr"] .site-nav a[href="index.html"]    { width: 74px; }
 .site-nav .nav-indicator { background: var(--nav-hover-bg); }
 /* Book now : à part, en haut à droite, même hauteur et mêmes coins que la barre du menu ; couleur des titres du héros (sable) */
 .nav-book { position: fixed; z-index: var(--z-menu); top: var(--space-6); right: var(--gutter); display: flex; align-items: center; height: 50px;
-            padding: 0 var(--space-6); border-radius: var(--radius-card);   /* « Book your stay » : comme le fond du menu (même hauteur, même couleur, même flou), texte beige */
+            padding: 0 var(--space-6); border-radius: var(--radius);   /* « Book your stay » : comme le fond du menu (même hauteur, même couleur, même flou), texte beige ; l'arrondi de « Check availability » (Florian, 21/12) */
             background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent); color: var(--nav-text);
             -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%);
             font-size: var(--label); line-height: var(--label-leading); white-space: nowrap;
