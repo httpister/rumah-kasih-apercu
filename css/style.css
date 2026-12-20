@@ -1637,3 +1637,50 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   main .prose p, main .continuity p, main .faq details > p, main .section-tight > p { padding-right: calc(var(--gutter) * 2); }
   main .col-center-narrow > p, main .quote.col-center, main .col-center.prose > p.no-indent { padding-inline: calc(var(--gutter) * 2); }
 }
+
+/* page Around us, téléphone (Florian, 20/12) : le titre et le texte, la carte, puis l'adresse et les contacts sous la carte ;
+   pas de liste des lieux dans la page. Sur la carte : seulement « Explore map », en blanc (ni Reset, ni + et −) ; la page défile par-dessus.
+   « Explore map » ouvre la carte en plein écran, par-dessus le menu : en haut à gauche les catégories en boutons ronds,
+   en haut à droite une croix pour fermer, en bas les fiches des lieux de la catégorie, à balayer (main.js) */
+.map-chips { display: none; }
+@media (max-width: 810px) {
+  .page-map .map-split { grid-template-areas: "intro" "map" "addr"; }
+  .page-map .map-intro { display: contents; }
+  .page-map .map-intro > div { grid-area: intro; padding: calc(var(--space-3) + 44px + var(--space-10)) var(--gutter) var(--space-10); }
+  .page-map .map-address { grid-area: addr; padding: var(--space-10) var(--gutter) var(--space-15); }
+  html:not(.is-map-explore) .page-map .map-list { display: none; }
+  .page-map .map-controls, .page-map .map-reset { display: none; }
+  .page-map .map-explore { background: var(--palette-white); color: var(--palette-night); }   /* encre de la carte */
+  .page-map .map-explore:hover { background: var(--map-hover); }
+
+  html.is-map-explore { overflow: hidden; }
+  .is-map-explore .map-page .map-frame, .is-map-explore .map-page .map-frame.is-ready { position: fixed; z-index: calc(var(--z-player) + 5); inset: 0;
+    width: auto; height: auto; margin: 0; aspect-ratio: auto; border-radius: 0; clip-path: none; transition: none; }
+  .is-map-explore .map-explore { display: none; }
+  /* en haut : les catégories (elles défilent de côté) et la croix */
+  .is-map-explore .map-chips { position: fixed; z-index: calc(var(--z-player) + 6); top: calc(env(safe-area-inset-top) + var(--space-3)); left: 0; right: 0;
+    display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) 0 0; }
+  .map-chips-row { flex: 1; display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; padding: 0 0 0 var(--space-3); scroll-padding: 0 var(--space-3); }
+  .map-chips-row::-webkit-scrollbar { display: none; }
+  .map-chip, .map-chips-close { all: unset; box-sizing: border-box; flex: none; height: 36px; border-radius: var(--radius-round); background: var(--palette-white); color: var(--palette-night);
+    font-family: var(--font-body); font-size: 13px; line-height: 36px; cursor: pointer; box-shadow: 0 2px 10px rgb(29 29 29 / .12); transition: background-color var(--duration-hover), color var(--duration-hover); }
+  .map-chip { padding: 0 var(--space-4); white-space: nowrap; }
+  .map-chip[aria-pressed="true"] { background: var(--palette-night); color: var(--palette-sand); }
+  .map-chips-close { position: relative; width: 36px; }
+  .map-chips-close::before, .map-chips-close::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 1.5px; background: currentColor; transform: translate(-50%, -50%) rotate(45deg); }
+  .map-chips-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+  .map-chip:focus-visible, .map-chips-close:focus-visible { outline: 1px solid var(--palette-night); outline-offset: 2px; }
+  /* en bas : les lieux de la catégorie, une fiche par écran (on balaie) */
+  .is-map-explore .map-list { position: fixed; z-index: calc(var(--z-player) + 6); left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + var(--space-4));
+    display: block; padding: 0; color: var(--palette-night); }
+  .is-map-explore .map-cat { display: none; }
+  .is-map-explore .map-cat.is-current { display: block; }
+  .is-map-explore .map-cat-title { display: none; }
+  .is-map-explore .map-cat-places { display: flex; gap: var(--space-2); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain;
+    padding: var(--space-2) var(--space-8); scroll-padding: 0 var(--space-8); }
+  .is-map-explore .map-cat-places::-webkit-scrollbar { display: none; }
+  .is-map-explore .map-cat-places > li { flex: 0 0 100%; scroll-snap-align: center; }   /* la suivante dépasse un peu à droite */
+  .is-map-explore .map-place { background: var(--palette-white); color: var(--palette-night); padding: 6px var(--space-4) 6px 6px; box-shadow: 0 2px 10px rgb(29 29 29 / .12); }
+  .is-map-explore .map-place[aria-pressed="true"] { background: var(--palette-white); color: var(--palette-night); }
+  .is-map-explore .map-place-thumb { width: 84px; height: 64px; background: color-mix(in srgb, var(--palette-night) 8%, transparent); color: color-mix(in srgb, var(--palette-night) 45%, transparent); }
+}

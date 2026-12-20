@@ -1066,22 +1066,25 @@
 
         // depuis le listing : cadrer le lieu et Rumah Kasih ensemble, puis ouvrir sa fiche et tracer le trajet ; null : tout refermer
         frame._focusPlace = function (li) {
+          var token = frame._focusToken = (frame._focusToken || 0) + 1;   // un lieu à la fois : l'ouverture d'un lieu déjà quitté est ignorée
           pins.forEach(function (p) { p.classList.remove("is-open"); });
           markList(li);
           if (!li) { showRoute(null); return; }
-          if (small) frame.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });   // téléphone : on remonte à la carte
+          var exploring = document.documentElement.classList.contains("is-map-explore");
+          if (small && !exploring) frame.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });   // téléphone : on remonte à la carte
           var bb = new maplibregl.LngLatBounds(home, home);
           bb.extend([parseFloat(li.dataset.lng), parseFloat(li.dataset.lat)]);
           var done = false;
           li._focusing = true;
           function open() {
-            if (done) return;
+            if (done || token !== frame._focusToken) { li._focusing = false; return; }
             done = true; li._focusing = false;
             li.classList.remove("is-hidden");
             li.classList.add("is-open");
             showRoute(li);
           }
-          map.fitBounds(bb, { padding: small ? { top: 190, bottom: 60, left: 110, right: 170 } : { top: 260, bottom: 120, left: 140, right: 250 }, maxZoom: 15.5, speed: 0.9 });
+          map.fitBounds(bb, { padding: exploring ? { top: 230, bottom: 150, left: 115, right: 115 }   // plein écran téléphone : sous la fiche du lieu, au-dessus des fiches du bas
+                                   : small ? { top: 190, bottom: 60, left: 110, right: 170 } : { top: 260, bottom: 120, left: 140, right: 250 }, maxZoom: 15.5, speed: 0.9 });
           map.once("moveend", open);
           setTimeout(open, 3000);   // si la carte n'a pas eu à bouger
         };
@@ -1144,7 +1147,10 @@
           if (!onIt && !touch) map.dragPan.enable();
           if (onIt) map.touchZoomRotate.disableRotation();
         }
-        on(explore, "click", function () { setExplore(explore.getAttribute("aria-pressed") !== "true"); });
+        on(explore, "click", function () {
+          if (frame._phoneExplore) { frame._phoneExplore(true); return; }
+          setExplore(explore.getAttribute("aria-pressed") !== "true");
+        });
         if (frame.hasAttribute("data-map-page") && !touch) setExplore(true);   // page Carte : la molette bouge la carte ; au doigt, la page défile (texte au-dessus) et « Explore map » libère la carte
         function setExpanded(onIt) {
           frame.classList.toggle("is-expanded", onIt);
@@ -1185,6 +1191,87 @@
           on(full, "click", function () { setImmersive(!root.classList.contains("is-map-immersive")); });
           on(document, "keydown", function (e) { if (e.key === "Escape" && root.classList.contains("is-map-immersive")) setImmersive(false); });
           cleanups.push(function () { root.classList.remove("is-map-immersive"); });
+        }
+        // page Around us, téléphone (Florian, 20/12) : « Explore map » ouvre la carte en plein écran, par-dessus le menu.
+        // En haut à gauche, les catégories en boutons ronds (Around Rumah Kasih d'abord) ; en haut à droite, la croix.
+        // En bas, les lieux de la catégorie, une fiche à la fois : on balaie pour passer au suivant ; la carte le cadre
+        // avec la maison et trace le trajet. Les noms des lieux ne sont jamais traduits.
+        if (frame.hasAttribute("data-map-page") && small && list) {
+          var html = document.documentElement;
+          var cats = Array.prototype.filter.call(list.querySelectorAll(".map-cat"), function (sec) { return !sec.hidden; });
+          var bar = document.createElement("div"), row = document.createElement("div"), shut = document.createElement("button");
+          bar.className = "map-chips"; row.className = "map-chips-row";
+          shut.type = "button"; shut.className = "map-chips-close";
+          shut.setAttribute("aria-label", ({ fr: "Fermer la carte", id: "Tutup peta" })[lang] || "Close map");
+          bar.appendChild(row); bar.appendChild(shut);
+          list.parentNode.insertBefore(bar, list);
+          var focused = null, settle = 0;
+          var chips = cats.map(function (sec) {
+            var c = document.createElement("button");
+            c.type = "button"; c.className = "map-chip"; c.setAttribute("aria-pressed", "false");
+            c.textContent = (sec._toggle || sec.querySelector(".map-cat-title")).textContent.trim();
+            c._sec = sec; row.appendChild(c);
+            on(c, "click", function () { pickCat(sec); });
+            return c;
+          });
+          var focusCard = function (b) {
+            if (!b || b === focused) return;
+            focused = b;
+            if (frame._focusPlace) frame._focusPlace(b._pin);
+          };
+          var pickCat = function (sec) {
+            cats.forEach(function (x) { x.classList.toggle("is-current", x === sec); });
+            chips.forEach(function (c) {
+              var here = c._sec === sec;
+              c.setAttribute("aria-pressed", here ? "true" : "false");
+              if (here) row.scrollTo({ left: Math.max(0, c.offsetLeft - 12), behavior: reduceMotion ? "auto" : "smooth" });
+            });
+            var ul = sec.querySelector(".map-cat-places");
+            ul.scrollLeft = 0;
+            focused = null;
+            focusCard(sec.querySelector(".map-place"));
+          };
+          // la fiche au centre, une fois le balayage posé, devient le lieu affiché
+          cats.forEach(function (sec) {
+            var ul = sec.querySelector(".map-cat-places");
+            on(ul, "scroll", function () {
+              clearTimeout(settle);
+              settle = setTimeout(function () {
+                var mid = ul.getBoundingClientRect().left + ul.clientWidth / 2, best = null, gap = Infinity;
+                ul.querySelectorAll(".map-place").forEach(function (b) {
+                  var r = b.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid);
+                  if (d < gap) { gap = d; best = b; }
+                });
+                focusCard(best);
+              }, 120);
+            }, { passive: true });
+          });
+          // toucher une fiche : elle vient au centre et la carte la montre
+          list.querySelectorAll(".map-place").forEach(function (b) {
+            b.addEventListener("click", function (e) {
+              if (!html.classList.contains("is-map-explore")) return;
+              e.stopImmediatePropagation();
+              var li = b.parentNode, ul = li.parentNode;
+              ul.scrollTo({ left: li.offsetLeft - (ul.clientWidth - li.offsetWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" });
+              focusCard(b);
+            }, true);
+          });
+          frame._phoneExplore = function (onIt) {
+            html.classList.toggle("is-map-explore", onIt);
+            setExplore(onIt);
+            map.resize();
+            if (onIt) {
+              pickCat(cats.filter(function (x) { return x.dataset.cat === "around"; })[0] || cats[0]);
+            } else {
+              focused = null;
+              if (frame._focusPlace) frame._focusPlace(null);
+              pins.forEach(function (p) { p.classList.remove("is-open"); });
+              map.fitBounds(START, { padding: PAD, duration: 0 });
+            }
+          };
+          on(shut, "click", function () { frame._phoneExplore(false); });
+          on(document, "keydown", function (e) { if (e.key === "Escape" && html.classList.contains("is-map-explore")) frame._phoneExplore(false); });
+          cleanups.push(function () { html.classList.remove("is-map-explore"); frame._phoneExplore = null; if (bar.parentNode) bar.parentNode.removeChild(bar); });
         }
       }
 
