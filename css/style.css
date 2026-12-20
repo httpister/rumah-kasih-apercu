@@ -1746,3 +1746,14 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 
 /* Villas, téléphone : plus de photo avec Exterior, Interior, Kitchen et Bathroom (Florian, 20/12) ; elle reste sur ordinateur et sur les pages Rumah */
 @media (max-width: 810px) { .views-villa { display: none; } }
+
+/* Villas et Book now, ordinateur : le module du héros reste sur une ligne, Check-in, Check-out, Guests puis Check availability, comme avant (Florian, 20/12).
+   Sous 1400 px, 6 colonnes sont trop étroites : il prend 680 px (la largeur qu'il a à 1440) */
+@media (min-width: 811px) and (max-width: 1399px) {
+  .hero > .booking-wrap .booking, .hero > .booking-wrap .booking-status { width: min(680px, 100% - 2 * var(--gutter)); }
+  .hero > .booking-wrap .booking { grid-template-columns: 1fr auto auto; }
+  .hero > .booking-wrap .booking-dates { grid-column: auto; }
+  .hero > .booking-wrap .booking-guests { border-top: 0; }
+  .hero > .booking-wrap .booking-guests::before { display: block; }
+  .hero > .booking-wrap .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) 0 0 var(--radius-photo); }
+}
