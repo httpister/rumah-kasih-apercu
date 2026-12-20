@@ -1757,3 +1757,6 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .hero > .booking-wrap .booking-guests::before { display: block; }
   .hero > .booking-wrap .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) 0 0 var(--radius-photo); }
 }
+
+/* accueil : la photo sous le héros en plein écran, la hauteur de la fenêtre (Florian, 20/12) ; sur téléphone, cadrée sur le lit */
+@media (max-width: 810px) { .full-photo-home img { object-position: 64% 50%; } }
