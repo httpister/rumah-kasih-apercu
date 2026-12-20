@@ -678,7 +678,7 @@ figure.wrap > .full-photo,      /* Journal : la photo sous le héros, cadrée av
 .oldies-title .display-line video { width: 120px; height: 165px; object-fit: cover; translate: 0 .05em; }
 /* téléphone : la vidéo prend la hauteur des capitales de BUT (0,72 em, comme 165 px sur 230 px à l'écran d'ordinateur) */
 @media (max-width: 810px) {
-  .oldies-title .display-line video { width: .51em; height: .7em; translate: 0 .03em; }   /* calée sur le haut et le bas de BUT (Florian, 20/12) */
+  .oldies-title .display-line video, .journal-title video { width: .51em; height: .7em; translate: 0 .05em; }
 }
 
 /* Photo de villa cliquable : mène à la page de la villa */
