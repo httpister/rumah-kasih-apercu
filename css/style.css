@@ -1523,7 +1523,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .display-xl:has(br) { font-size: var(--display-phone); }   /* noms des maisons sur deux lignes : même taille que les autres héros, Oldies but goodies, The Journal, Original Gladak (Florian, 20/12 ; 26vw avant) */
 
   /* accueil, héros : deux mentions seulement, puis RUMAH / KASIH sur deux lignes (les lettres de KASIH passent dessous) */
-  .hero-labels > :nth-child(2), .hero-labels > :nth-child(4) { display: none; }
+  .hero-labels:not(.hero-labels-pair) > :nth-child(2), .hero-labels:not(.hero-labels-pair) > :nth-child(4) { display: none; }   /* .hero-labels-pair (Villas, pages Rumah) : ses deux mentions restent */
   .hero-labels { flex-wrap: nowrap; justify-content: space-between; }
   .hero-bottom .hero-logo { width: calc(100% / .531); margin-bottom: calc(100% / .531 / var(--logo-ratio) * 1.08 + 104px); }   /* le bas de KASIH au niveau des titres des autres héros (20/12) */
   .hero-logo .logo-letter:nth-of-type(n+6) { top: 108%; bottom: -108%; }
