@@ -1626,3 +1626,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   transition: transform var(--duration-logo) var(--ease-logo) var(--d, 0s), opacity var(--duration-logo) var(--ease-logo) var(--d, 0s); }
 .js .hero-words.is-in .hw-media > span { transform: none; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .js .hero-words .hw-media > span { transform: none; opacity: 1; transition: none; } }
+
+/* téléphone : les titres VTC Carrie arrivent au défilement lettre par lettre, sans le fondu du bloc,
+   qui masquait la montée des lettres (Florian, 20/12) */
+@media (max-width: 810px) { .js .display.reveal.hero-words { opacity: 1; transform: none; transition: none; } }
