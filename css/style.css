@@ -1688,3 +1688,13 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .is-map-explore .map-place[aria-pressed="true"] { background: var(--palette-white); color: var(--palette-night); }
   .is-map-explore .map-place-thumb { width: 84px; height: 64px; background: color-mix(in srgb, var(--palette-night) 8%, transparent); color: color-mix(in srgb, var(--palette-night) 45%, transparent); }
 }
+
+/* Around us, téléphone : « Around Rumah Kasih » (et sa traduction) sur une seule ligne, sur toute la largeur (Florian, 20/12) ; « Around us » sur ordinateur */
+.map-title-phone { display: none; }
+@media (max-width: 810px) {
+  .page-map .map-title-wide { display: none; }
+  .page-map .map-title-phone { display: inline; }
+  .page-map .map-title { width: auto; white-space: nowrap; font-size: calc((100vw - 2 * var(--gutter)) / 8.06); }   /* 8,06 : largeur du titre pour 1 px de corps */
+  html[lang="fr"] .page-map .map-title { font-size: calc((100vw - 2 * var(--gutter)) / 9.08); }
+  html[lang="id"] .page-map .map-title { font-size: calc((100vw - 2 * var(--gutter)) / 8.84); }
+}
