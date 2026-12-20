@@ -1200,6 +1200,10 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .map-frame.is-compact .map-pin:not(.map-home):is(:hover, :focus-within, .is-open) { z-index: 3; }   /* le nom déplié passe au-dessus des points voisins */
 /* Rumah Kasih : la 1re photo de l'étiquette est posée sur la maison (l'étiquette s'étend vers la droite) ; « translate » s'ajoute au « transform » de MapLibre */
 .map-pin.map-home { translate: calc(50% - 22px) 0; }
+/* Rumah Kasih au premier plan : ni point ni nom de quartier par-dessus (Florian, 20/12) ; un lieu ouvert ou survolé passe encore devant, pour sa bulle */
+.map-pin.map-home { z-index: 2; }
+.map-pin:not(.map-home):is(.is-open, :hover, :focus-within) { z-index: 3; }
+.map-pin.map-home.is-open { z-index: 4; }
 /* Rumah Kasih : l'étiquette en couleurs inversées (fond du site, texte beige), pour la distinguer des autres lieux */
 .map-home .map-pill { background: var(--palette-night); color: var(--palette-sand); }
 .map-home .map-pill-sub { color: color-mix(in srgb, var(--palette-sand) 70%, transparent); }

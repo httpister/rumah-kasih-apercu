@@ -1060,7 +1060,16 @@
             li.classList.toggle("is-hidden", !show);
             if (!show && li.classList.contains("is-open") && !li._focusing) { li.classList.remove("is-open"); showRoute(null); markList(null); }
           });
-          areas.forEach(function (li) { li.classList.toggle("is-hidden", z < parseFloat(li.dataset.min) || z > 14.5); });
+          areas.forEach(function (li) { li.classList.toggle("is-hidden", z < parseFloat(li.dataset.min) || z > 14.5 || hitsHome(li)); });
+        }
+        // un nom de quartier qui toucherait l'étiquette Rumah Kasih est masqué (Nusa Dua de loin, Florian 20/12)
+        var homePin = pins.filter(function (p) { return p.classList.contains("map-home"); })[0];
+        function hitsHome(li) {
+          if (!homePin) return false;
+          var h = map.project([parseFloat(homePin.dataset.lng), parseFloat(homePin.dataset.lat)]);
+          var a = map.project([parseFloat(li.dataset.lng), parseFloat(li.dataset.lat)]);
+          var left = h.x - 22, w = homePin.offsetWidth, m = 8;   // l'étiquette part 22 px à gauche de la maison (translate du CSS)
+          return a.x + li.offsetWidth / 2 > left - m && a.x - li.offsetWidth / 2 < left + w + m && Math.abs(a.y - h.y) < (homePin.offsetHeight + li.offsetHeight) / 2 + m;
         }
         map.on("zoom", sync);
         map.on("click", function () { pins.forEach(function (p) { p.classList.remove("is-open"); }); showRoute(null); markList(null); });
