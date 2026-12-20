@@ -1542,9 +1542,9 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   .continuity { gap: 0; }
   .logo-mask .logo-one-line { display: none; }
   .logo-mask:has(.logo-two-lines) { aspect-ratio: auto; height: auto; }
-  .logo-mask .logo-two-lines { display: flex; flex-direction: column; gap: 6%; }   /* deux dessins recadrés (RUMAH, KASIH), sans <use> : Safari les dessinait en double (20/12) */
+  .logo-mask .logo-two-lines { display: flex; flex-direction: column; gap: 0; }   /* deux dessins recadrés (RUMAH, KASIH), sans <use> : Safari les dessinait en double (20/12) */
   .logo-mask .logo-two-lines svg { width: 100%; height: auto; aspect-ratio: 517 / 144; overflow: hidden; }
-  .logo-mask .logo-two-lines svg + svg { width: 78.6%; aspect-ratio: 406.4 / 144; }
+  .logo-mask .logo-two-lines svg + svg { width: 78.6%; aspect-ratio: 406.4 / 144; margin-top: calc(100% * 144 / 517 * .08); }   /* même écart entre RUMAH et KASIH que le héros de l'accueil : 8 % de la hauteur d'une ligne (Florian, 20/12) */
 
   /* Journal : THE / JOURNAL sur deux lignes, au centre, la vidéo au-dessus ;
      la première photo et celles des collages sur toute la largeur (dans les marges), la première bien moins haute ; citation un peu plus grosse */
