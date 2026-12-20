@@ -1611,11 +1611,23 @@
     var parallax = document.querySelectorAll("[data-parallax]");
     if (parallax.length && !reduceMotion) {
       var ticking = false;
-      var update = function () {
+      // téléphone : la parallaxe passe au CSS (animation liée au défilement), calculée par la carte graphique en même temps que le défilement ;
+      // en JavaScript elle arrivait une image en retard sur iPhone (latence sur le surfeur de l'accueil, Florian 20/12). Ici, seulement son amplitude.
+      var cssScroll = window.CSS && CSS.supports && CSS.supports("animation-timeline: view()");
+      var update = function (sizes) {
         var vh = window.innerHeight;
         var phone = matchMedia("(max-width: 810px)").matches;
         parallax.forEach(function (el) {
-          if (phone && el.hasAttribute("data-parallax-fixe-mobile")) { el.style.transform = ""; return; }   // sur téléphone, cette photo reste fixe (Florian, 20/12)
+          if (phone && el.hasAttribute("data-parallax-fixe-mobile")) { el.style.transform = ""; el.classList.remove("par-css"); return; }   // sur téléphone, cette photo reste fixe (Florian, 20/12)
+          if (phone && cssScroll) {
+            if (sizes === true || !el.classList.contains("par-css")) {
+              el.style.transform = "";
+              el.style.setProperty("--par", ((el.offsetHeight - el.parentElement.offsetHeight) / 2).toFixed(1) + "px");
+              el.classList.add("par-css");
+            }
+            return;
+          }
+          el.classList.remove("par-css");
           var box = el.parentElement.getBoundingClientRect();
           if (box.bottom < 0 || box.top > vh) return;
           // progress : -1 quand le cadre entre par le bas, +1 quand il sort par le haut ;
@@ -1627,8 +1639,9 @@
         ticking = false;
       };
       on(window, "scroll", function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-      on(window, "resize", update);
-      update();
+      on(window, "resize", function () { update(true); });
+      update(true);
+      cleanups.push(function () { parallax.forEach(function (el) { el.classList.remove("par-css"); }); });
     }
 
     /* --- masque organique (test, façon emmaportner.com) : la photo reste en place, une forme

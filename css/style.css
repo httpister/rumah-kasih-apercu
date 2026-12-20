@@ -1520,7 +1520,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   }
   .display .display-line { flex-wrap: wrap; white-space: normal; }
   .display .display-line > * { white-space: normal; }
-  .display-xl:has(br) { font-size: min(26vw, calc((100svh - 280px) / 2)); }   /* noms des maisons sur deux lignes : plus gros aussi */
+  .display-xl:has(br) { font-size: var(--display-phone); }   /* noms des maisons sur deux lignes : même taille que les autres héros, Oldies but goodies, The Journal, Original Gladak (Florian, 20/12 ; 26vw avant) */
 
   /* accueil, héros : deux mentions seulement, puis RUMAH / KASIH sur deux lignes (les lettres de KASIH passent dessous) */
   .hero-labels > :nth-child(2), .hero-labels > :nth-child(4) { display: none; }
@@ -1727,3 +1727,23 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
   /* « More than a stay » : plus d'espace entre la colonne de gauche et celle de droite (Original House / Designed for 2 adults) (Florian, 20/12) */
   .features { column-gap: var(--space-8); }
 }
+
+/* téléphone : sous un grand titre, le texte arrive toujours au même écart, celui de « More than a stay » → « Original House » (80 px de marge) (Florian, 20/12) */
+@media (max-width: 810px) {
+  main .display + .mt-l { margin-top: var(--space-20); }
+  main section:has(> .display:last-child) + .section-tight.mt-l { margin-top: 0; }   /* Manifeste : le texte est dans la section suivante, qui a déjà 80 px en haut */
+}
+
+/* téléphone : parallaxe des photos ([data-parallax]) en animation CSS liée au défilement, fluide sur iPhone (Florian, 20/12) ;
+   même mouvement qu'en JavaScript : de -amplitude quand le cadre entre par le bas à +amplitude quand il sort par le haut (--par, posé par main.js) */
+@keyframes rk-par { from { transform: translate3d(0, calc(-1 * var(--par, 0px)), 0); } to { transform: translate3d(0, var(--par, 0px), 0); } }
+@supports (animation-timeline: view()) {
+  @media (max-width: 810px) {
+    :has(> .par-css) { view-timeline: --rk-par block; }
+    .par-css { animation: rk-par linear both; animation-timeline: --rk-par; animation-range: cover 0% cover 100%; }
+  }
+}
+@media (prefers-reduced-motion: reduce) { .par-css { animation: none; } }
+
+/* Villas, téléphone : plus de photo avec Exterior, Interior, Kitchen et Bathroom (Florian, 20/12) ; elle reste sur ordinateur et sur les pages Rumah */
+@media (max-width: 810px) { .views-villa { display: none; } }
