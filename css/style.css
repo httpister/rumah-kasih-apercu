@@ -1020,7 +1020,7 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
                 --grid-col: calc((100% - (var(--grid-columns) - 1) * var(--grid-gap)) / var(--grid-columns)); }
 .booking-wrap .booking-status { position: absolute; left: 0; right: 0; top: 100%; color: var(--palette-vintage); text-shadow: 0 1px 8px rgb(0 0 0 / .6); }
 /* sur la photo : plaque noire comme le fond de la page, translucide et floutée, sans liseré */
-@media (min-width: 811px) {
+@media (min-width: 700px) {
   .booking-wrap .booking { border: 0; background: color-mix(in srgb, var(--palette-night) 85%, transparent);
                            -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(140%); backdrop-filter: blur(var(--glass-blur)) saturate(140%); }
 }
@@ -1054,8 +1054,7 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .booking-field:is(:hover, :focus-within, [aria-expanded="true"]) .booking-value.is-empty { color: var(--sand); }
 /* la case « Check-in » (la 1re) suit l'arrondi du module : coins haut et bas à gauche (contour du clavier) */
 .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) 0 0 var(--radius-photo); }
-@media (max-width: 1399px) { .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) 0 0 0; } }   /* dates sur une ligne au-dessus du reste : coin haut gauche */
-@media (max-width: 810px) { .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) var(--radius-photo) 0 0; } }   /* mobile : « Check-in » en haut, sur toute la largeur */
+@media (max-width: 699px) { .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) var(--radius-photo) 0 0; } }   /* mobile : « Check-in » en haut, sur toute la largeur */
 .booking-field:focus-visible, .booking-field:has(> input:focus-visible) { outline: 1px solid var(--sand); outline-offset: -1px; }
 .booking-date[aria-expanded="true"]::after { content: ""; position: absolute; left: var(--space-5); right: var(--space-5); bottom: -1px; height: 1px; background: var(--sand); }
 .booking-label { font-family: var(--font-strong); font-weight: var(--font-strong-weight); font-size: 11px; line-height: 1; letter-spacing: .14em;
@@ -1125,13 +1124,18 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 .booking-cal-foot .link:hover { border-color: var(--sand); }
 .booking-cal-foot .link:focus-visible { outline: 1px solid var(--sand); outline-offset: 2px; }
 
-@media (max-width: 1399px) {   /* 6 colonnes trop étroites pour une seule ligne : les dates au-dessus, voyageurs et bouton en dessous */
-  .booking { grid-template-columns: 1fr auto; }
-  .booking-dates { grid-column: 1 / -1; }
-  .booking-guests { border-top: 1px solid var(--sand-10); }
-  .booking-guests::before { display: none; }   /* les voyageurs commencent la 2e ligne : pas de filet à gauche */
+/* tablette et petit ordinateur : une seule ligne partout, Check-in, Check-out, Guests puis Check availability (Florian, 22/12).
+   6 colonnes y sont trop étroites : le module prend 680 px (sa largeur à 1440), ou la largeur de la page. Il ne s'empile que sur téléphone, sous 700 px */
+@media (min-width: 700px) and (max-width: 1399px) {
+  .booking, .booking-status { width: min(680px, 100%); }
 }
-@media (max-width: 810px) {
+/* deux mois côte à côte : les jours prennent la place disponible (46 px au plus), ils ne sortent plus du calendrier (22/12) */
+@media (min-width: 700px) {
+  .booking-months { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .booking-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .booking-day button { box-sizing: border-box; width: min(46px, 100%); height: auto; aspect-ratio: 1; }
+}
+@media (max-width: 699px) {
   .booking-wrap { position: static; padding-top: var(--space-10); }   /* mobile : la photo est trop petite, le module passe dessous */
   .booking-wrap .booking-status { position: static; color: var(--sand-50); text-shadow: none; }
   .booking-submit { height: 38px; padding-block: 10px; font-size: var(--label-compact); margin: 0 var(--space-4) var(--space-4); }   /* comme « Book now » du menu sur mobile */
@@ -1580,7 +1584,7 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 /* téléphone, module dans un héros (Villas, Book now) : un seul bouton « Check availability » ;
    il ouvre le module en plein écran (dates, voyageurs), envoyé sur WhatsApp (main.js) (Florian, 20/12) */
 .booking-sheet-open, .booking-sheet-head, .booking-submit-sheet { display: none; }
-@media (max-width: 810px) {
+@media (max-width: 699px) {   /* téléphone ; la tablette garde le module sur une ligne (Florian, 22/12) */
   .hero > .booking-wrap .booking-sheet-open { display: block; margin: 0 auto; -webkit-appearance: none; appearance: none; border: 0; font-family: var(--font-body); font-weight: 400; letter-spacing: inherit; cursor: pointer; }
   .hero > .booking-wrap.is-standalone { top: 42%; }   /* un peu plus au centre de la hauteur (Florian, 20/12) ; le bouton et le prix restent au-dessus des titres sur 3 lignes (français) */
   .hero > .booking-wrap .booking { display: none; }
@@ -1747,16 +1751,10 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 /* Villas, téléphone : plus de photo avec Exterior, Interior, Kitchen et Bathroom (Florian, 20/12) ; elle reste sur ordinateur et sur les pages Rumah */
 @media (max-width: 810px) { .views-villa { display: none; } }
 
-/* Villas et Book now, ordinateur : le module du héros reste sur une ligne, Check-in, Check-out, Guests puis Check availability, comme avant (Florian, 20/12).
-   Sous 1400 px, 6 colonnes sont trop étroites : il prend 680 px (la largeur qu'il a à 1440) */
-@media (min-width: 811px) and (max-width: 1399px) {
-  .hero > .booking-wrap .booking, .hero > .booking-wrap .booking-status { width: min(680px, 100% - 2 * var(--gutter)); }
-  .hero > .booking-wrap .booking { grid-template-columns: 1fr auto auto; }
-  .hero > .booking-wrap .booking-dates { grid-column: auto; }
-  .hero > .booking-wrap .booking-guests { border-top: 0; }
-  .hero > .booking-wrap .booking-guests::before { display: block; }
-  .hero > .booking-wrap .booking-dates .booking-field:first-child { border-radius: var(--radius-photo) 0 0 var(--radius-photo); }
-}
-
 /* accueil : la photo sous le héros en plein écran, la hauteur de la fenêtre (Florian, 20/12) ; sur téléphone, cadrée sur le lit */
 @media (max-width: 810px) { .full-photo-home img { object-position: 64% 50%; } }
+
+/* Villas et Book now, tablette en portrait : le module un peu plus haut, le prix reste au-dessus des titres sur 3 lignes (français, indonésien) (22/12) */
+@media (min-width: 700px) and (max-width: 810px) { .hero > .booking-wrap.is-standalone { top: 34%; } }
+/* écran peu haut (tablette en paysage, petit ordinateur) : même chose, le prix ne touche pas le titre (22/12) */
+@media (min-width: 811px) and (max-height: 800px) { .hero > .booking-wrap.is-standalone { top: 38%; } }

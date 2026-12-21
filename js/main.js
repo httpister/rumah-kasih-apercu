@@ -792,7 +792,7 @@
       function open(which) {
         step = which;
         var target = (which === "out" && (end || start)) || start;
-        if (target) view = new Date(target.getFullYear(), target.getMonth() - (which === "out" && end && !matchMedia("(max-width: 810px)").matches ? 1 : 0), 1);
+        if (target) view = new Date(target.getFullYear(), target.getMonth() - (which === "out" && end && !matchMedia("(max-width: 699px)").matches ? 1 : 0), 1);
         if (view < new Date(today.getFullYear(), today.getMonth(), 1)) view = new Date(today.getFullYear(), today.getMonth(), 1);
         cal.hidden = false;
         document.body.classList.add("is-calendar-open");   // la petite vidéo fixée en bas s'efface pendant ce temps (style.css)
@@ -1737,7 +1737,7 @@
       });
       if (closeBtn) on(closeBtn, "click", close);
       on(document, "keydown", function (e) { if (e.key === "Escape" && form.classList.contains("is-sheet") && form.querySelector(".booking-calendar").hidden) close(); });
-      on(window, "resize", function () { if (!matchMedia("(max-width: 810px)").matches) close(); });
+      on(window, "resize", function () { if (!matchMedia("(max-width: 699px)").matches) close(); });
       cleanups.push(close);
     });
 
