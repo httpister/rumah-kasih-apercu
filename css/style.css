@@ -221,9 +221,8 @@ h1, h2, h3 { font-weight: 400; }
   padding: var(--space-3) var(--space-6); border-radius: var(--radius);
   background: var(--sand); color: var(--night);
   font-size: var(--label); line-height: var(--label-leading); white-space: nowrap;
-  transition: opacity var(--duration-hover);
 }
-.btn:hover { opacity: .8; }
+/* survol : les boutons sable ne changent pas, jamais d'opacité (Florian, 25/12) */
 .btn-dark { background: var(--night); color: var(--sand); }  /* bouton noir (couleur du fond), texte sable */
 /* bouton sombre comme « Book your stay » (fond du menu, flouté), même taille que .btn (accueil : « Where are we? » vers la Carte, 18/12) */
 .btn-nav { background: color-mix(in srgb, var(--nav-bg) var(--nav-bg-opacity), transparent); color: var(--nav-text);
@@ -741,7 +740,7 @@ html[lang="fr"] .site-nav a[href="index.html"]    { width: 74px; }
 .nav-book:hover, .nav-book:focus-visible { background: var(--nav-hover-bg); }   /* survol : la couleur de la pastille du menu */
 /* « Book your stay » : fond beige, texte noir, comme « Check availability » ; même taille (Florian, 20/12) */
 .nav-book { background: var(--nav-book-bg); color: var(--nav-book-text); -webkit-backdrop-filter: none; backdrop-filter: none; transition: opacity var(--duration-hover), translate var(--duration-slide) var(--ease-standard); }
-.nav-book:hover, .nav-book:focus-visible { background: var(--nav-book-bg); opacity: .8; }
+.nav-book:hover, .nav-book:focus-visible { background: var(--nav-book-bg); }   /* survol : le bouton ne change pas, jamais d'opacité (Florian, 25/12) */
 .nav-book:focus-visible { outline-color: var(--nav-book-bg); }
 .nav-book:focus-visible { outline: 1px solid var(--nav-text); outline-offset: var(--space-1); }
 /* téléphone : « Book now » entre dans le menu (dernier intitulé, fond sable) ; le bouton à part est caché. Ordinateur : l'inverse */
