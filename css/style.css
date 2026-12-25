@@ -356,7 +356,7 @@ a.link:hover { border-color: currentColor; }
 .footer-cols a, .footer-cols span { display: block; font-size: var(--large); line-height: var(--text-leading); text-transform: uppercase; }
 /* survol inversé : le lien pointé garde sa couleur, les autres liens de la même colonne s'atténuent */
 .footer-cols a, .footer-cols span { width: fit-content; transition: opacity var(--duration-short); }  /* survol limité au mot */
-.footer-cols > :has(a:hover, a:focus-visible) :is(a, span):not(:hover):not(:focus-visible) { opacity: .4; }
+.footer-cols > :not(:has(.footer-address)):has(a:hover, a:focus-visible) :is(a, span):not(:hover):not(:focus-visible) { opacity: .4; }   /* Contact : règle à part, plus bas */
 .footer-logo { margin-top: auto; padding-top: var(--space-20); padding-bottom: 70px; }   /* padding-top : écart minimum si l'écran est bas */
 .logo-mask { display: block; color: var(--sand); }
 .logo-mask .logo-two-lines { display: none; }   /* Manifeste : la version sur deux lignes, pour le téléphone (19/12) */
@@ -691,8 +691,9 @@ figure.wrap > .full-photo,      /* Journal : la photo sous le héros, cadrée av
 .footer-cols { grid-template-columns: repeat(3, 1fr); row-gap: var(--space-15); }   /* 6 blocs : Sitemap, Our villas, About sur la 1re ligne ; Follow, Contact, Language dessous */
 .footer-address { font-style: normal; }   /* adresse au-dessus de WhatsApp (18/12), même corps que les liens (sans écart : le footer tient en plein écran à 1280 × 800) */
 .footer-cols .footer-address span { line-height: 1.1; }   /* adresse : interlignage resserré */
-/* l'adresse est un seul lien (vers la page Carte) : au survol, ses trois lignes restent pleines ensemble */
-.footer-cols :is(.footer-address a, .footer-whatsapp):is(:hover, :focus-visible) span:not(:hover):not(:focus-visible) { opacity: 1; }
+/* Contact au survol : deux ensembles, l'adresse d'un côté, WhatsApp et son numéro de l'autre ; l'un s'efface, l'autre reste (Florian, 25/12) */
+.footer-cols > :has(.footer-address a:hover, .footer-address a:focus-visible) :is(.footer-whatsapp, .footer-phone) { opacity: .4; }
+.footer-cols > :has(.footer-whatsapp:hover, .footer-whatsapp:focus-visible, .footer-copy:hover, .footer-copy:focus-visible) .footer-address a { opacity: .4; }
 /* « WhatsApp » puis le numéro, sous l'adresse, même interlignage resserré que l'adresse ; un seul lien vers WhatsApp (18/12) */
 .footer-cols .footer-whatsapp { margin-top: var(--space-3); }
 .footer-cols .footer-whatsapp span { line-height: 1.1; }
@@ -1717,7 +1718,6 @@ html[lang="fr"] .villa-title { font-size: min(var(--display), calc((100vw - 2 * 
 .footer-cols .copy-done.is-on { opacity: .7; }
 .footer-copy { all: unset; display: block; font-size: var(--large); line-height: 1.1; text-transform: uppercase; cursor: pointer; transition: opacity var(--duration-short); }
 .footer-copy:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
-.footer-cols > :has(.footer-copy:hover, .footer-copy:focus-visible) :is(a, span:not(.copy-row):not(.copy-done)) { opacity: .4; }
 /* téléphone : l'adresse, WhatsApp, le numéro et Google Maps au corps du paragraphe « Located on the Bukit Peninsula… » (Florian, 20/12) */
 @media (max-width: 810px) {
   .page-map .map-address, .page-map .map-address .fact-tag { font-size: var(--text); }
