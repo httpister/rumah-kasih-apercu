@@ -653,7 +653,7 @@
     });
 
     /* --- prix qui défile : roupies → dollars australiens → euros, lettre par lettre, sur tous les .price de la page.
-       Une ligne [data-price-line] (« From IDR 400.000 per day. ») est animée en entier : son texte passe dans le .price (préfixe, suffixe) --- */
+       Une ligne [data-price-line] (« From IDR 500.000 per night. ») est animée en entier : son texte passe dans le .price (préfixe, suffixe) --- */
     if (document.querySelector(".price")) {
       document.querySelectorAll("[data-price-line]").forEach(function (line) {
         var pe = line.querySelector(".price"), before = "", after = "", seen = false;
@@ -724,10 +724,10 @@
         openers.forEach(function (b) { b.setAttribute("aria-expanded", !cal.hidden && b.dataset.bookingOpen === step ? "true" : "false"); });
         totalLine();
       }
-      // la mention du prix sous le module (accueil, Villas) : « From IDR 400.000 per day. » devient le total du séjour
+      // la mention du prix sous le module (accueil, Villas) : « From IDR 500.000 per night. » devient le total du séjour
       // (prix par nuit × nombre de nuits, « IDR 3.200.000 for 4 nights. ») ; à chaque changement de dates, la phrase repart des roupies
       var wrap = form.closest(".booking-wrap"), after = wrap && wrap.nextElementSibling;   // pas « next » : c'est le bouton du mois suivant
-      var linePrice = after && after.querySelector("[data-price-line] .price");
+      var linePrice = (wrap && wrap.querySelector("[data-price-line] .price")) || (after && after.querySelector("[data-price-line] .price"));   // dans le module (Villas, Book now) ou juste dessous (accueil, pages Rumah)
       var base = linePrice ? { price: linePrice.dataset.price, prefix: linePrice.dataset.prefix || "", suffix: linePrice.dataset.suffix || "" } : null;
       var TOTAL = ({ fr: " pour {n}.", id: " untuk {n}." })[lang] || " for {n}.";
       var shownTotal = "";
