@@ -698,6 +698,9 @@ figure.wrap > .full-photo,      /* Journal : la photo sous le héros, cadrée av
 .footer-cols .footer-whatsapp { margin-top: var(--space-3); }
 .footer-cols .footer-whatsapp span { line-height: 1.1; }
 .footer-cols .lang-switch a[aria-current] { opacity: .4; pointer-events: none; }
+/* « Cookies » sous les langues, détaché comme WhatsApp sous l'adresse (dans la colonne About, le footer dépassait 1280 × 800) ; caché tant que le bandeau est éteint (cookies.js, 27/12) */
+.footer-cols .footer-cookies { margin-top: var(--space-2); line-height: 1.1; }
+.footer-cols [hidden] { display: none; }
 html[lang="fr"] .site-nav a[href="index.html"]    { width: 74px; }
 @media (max-width: 809px) {
   .footer-cols { grid-template-columns: 1fr; }

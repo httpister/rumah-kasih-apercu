@@ -1,20 +1,20 @@
 /* Bandeau cookies de Rumah Kasih (19/12), d'après celui de koto.com : une petite barre en verre sombre en bas à droite,
    la phrase qui défile sur une ligne, « Decline » et « Accept » en mots, les réglages en trois points, le détail par catégorie au-dessus.
 
-   ÉTEINT tant que CATEGORIES est vide : le site ne dépose aujourd'hui aucun cookie de suivi, le bandeau ne s'affiche pas.
+   ÉTEINT tant que CATEGORIES est vide : le bandeau ne s'affiche pas. « statistics » s'allume seule quand mesure.js a son
+   identifiant Google Analytics (27/12), et le lien « Cookies » du pied de page (data-cookie-settings) apparaît avec elle.
    - Aperçu : ajouter ?cookies à l'adresse d'une page (exemple avec Statistiques et Marketing).
-   - Le jour où un service de suivi arrive :
+   - Le jour où un autre service de suivi arrive (Meta…) :
        1. mettre sa catégorie dans CATEGORIES (« statistics », « marketing ») ;
        2. écrire son script sous cette forme, il ne s'exécute qu'après accord :
             <script type="text/plain" data-consent="statistics" data-src="https://…"></script>
-          (ou un script en ligne, même type et même attribut) ;
-       3. ajouter un lien « Cookies » au pied de page avec l'attribut data-cookie-settings, pour revenir sur son choix.
+          (ou un script en ligne, même type et même attribut).
    - Changer la liste des catégories : augmenter VERSION, le bandeau revient chez tout le monde.
    Le choix est gardé dans le navigateur (localStorage « rk-consent »), avec sa date ; il vaut six mois. */
 (function () {
   "use strict";
 
-  var CATEGORIES = [];   // vide : aucun suivi, pas de bandeau
+  var CATEGORIES = window.RKMesure && window.RKMesure.id ? ["statistics"] : [];   // vide : aucun suivi, pas de bandeau
   var VERSION = 1;
   var KEY = "rk-consent";
   var VALIDITY = 182 * 24 * 3600 * 1000;   // six mois, puis on redemande
@@ -31,7 +31,7 @@
       declineAll: "Decline all", acceptAll: "Accept all", save: "Save my choices",
       cats: {
         necessary: ["Necessary", "Remember your language and the intro you have already seen."],
-        statistics: ["Statistics", "Count visits anonymously, to see which pages are read."],
+        statistics: ["Statistics", "Count visits and see which pages are read, with Google Analytics."],
         marketing: ["Marketing", "Measure our advertising on other sites, such as Instagram."]
       }
     },
@@ -42,7 +42,7 @@
       declineAll: "Tout refuser", acceptAll: "Tout accepter", save: "Enregistrer mes choix",
       cats: {
         necessary: ["Nécessaires", "Retiennent votre langue et l’intro déjà vue."],
-        statistics: ["Statistiques", "Comptent les visites de façon anonyme, pour savoir quelles pages sont lues."],
+        statistics: ["Statistiques", "Comptent les visites et montrent quelles pages sont lues, avec Google Analytics."],
         marketing: ["Marketing", "Mesurent nos publicités sur d’autres sites, comme Instagram."]
       }
     },
@@ -53,7 +53,7 @@
       declineAll: "Tolak semua", acceptAll: "Terima semua", save: "Simpan pilihan saya",
       cats: {
         necessary: ["Diperlukan", "Mengingat bahasa Anda dan intro yang sudah dilihat."],
-        statistics: ["Statistik", "Menghitung kunjungan secara anonim, untuk mengetahui halaman mana yang dibaca."],
+        statistics: ["Statistik", "Menghitung kunjungan dan menunjukkan halaman mana yang dibaca, dengan Google Analytics."],
         marketing: ["Pemasaran", "Mengukur iklan kami di situs lain, seperti Instagram."]
       }
     }
@@ -202,6 +202,11 @@
     show();
     togglePanel(true);
   });
+
+  // le lien « Cookies » du pied de page, caché tant que le bandeau est éteint
+  function showLinks() { document.querySelectorAll("[data-cookie-settings][hidden]").forEach(function (l) { l.hidden = false; }); }
+  document.addEventListener("rk:page", showLinks);
+  showLinks();
 
   window.RKConsent = {
     has: function (cat) { var c = read(); return !!(c && c[cat]); },

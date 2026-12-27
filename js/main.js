@@ -908,6 +908,9 @@
         // WhatsApp s'ouvre avec la demande déjà écrite : il ne reste qu'à l'envoyer
         status.textContent = "";
         window.open(form.action + "?text=" + encodeURIComponent(lines.join("\n")), "_blank", "noopener");
+        // pour la mesure (mesure.js) : la villa, le nombre de nuits et de voyageurs, le délai avant l'arrivée, le montant affiché ; ni les dates, ni le message
+        document.dispatchEvent(new CustomEvent("rk:sejour", { detail: { villa: house, nights: nights(), guests: +form.elements.guests.value,
+          daysBefore: Math.max(0, Math.round((start - today) / 864e5)), value: linePrice ? +linePrice.dataset.price : undefined } }));
       });
       paint();
     });
@@ -1907,7 +1910,7 @@
   /* =================== CHANGEMENT DE PAGE =================== */
 
   var layer = document.querySelector(".page-transition");
-  var PERSIST = ".page-transition, .site-nav, .nav-book, .video-card, .bottom-bar, .player";
+  var PERSIST = ".page-transition, .site-nav, .nav-book, .video-card, .bottom-bar, .player, .cookie-bar, .cookie-panel";
   var canSwap = /^https?:$/.test(location.protocol) && window.fetch && window.DOMParser && history.pushState;
   var loadedScripts = {};
   Array.prototype.forEach.call(document.scripts, function (s) { if (s.src) loadedScripts[s.src] = true; });
@@ -2010,6 +2013,7 @@
       initPage();
       uncover();
       navigating = false;
+      document.dispatchEvent(new CustomEvent("rk:page"));   // mesure.js (page vue) et cookies.js (lien du pied de page)
     }).catch(function () {
       location.href = url;                                    // en cas de souci : changement de page classique
     });
