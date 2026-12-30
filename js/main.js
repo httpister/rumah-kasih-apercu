@@ -1617,6 +1617,7 @@
       // téléphone : la parallaxe passe au CSS (animation liée au défilement), calculée par la carte graphique en même temps que le défilement ;
       // en JavaScript elle arrivait une image en retard sur iPhone (latence sur le surfeur de l'accueil, Florian 20/12). Ici, seulement son amplitude.
       var cssScroll = window.CSS && CSS.supports && CSS.supports("animation-timeline: view()");
+      var photoBox = function (el) { return el.closest("picture") ? el.closest("picture").parentElement : el.parentElement; };   // <picture> (AVIF, tools/avif.py) n'a pas de taille à lui : le cadre est au-dessus
       var update = function (sizes) {
         var vh = window.innerHeight;
         var phone = matchMedia("(max-width: 810px)").matches;
@@ -1625,13 +1626,13 @@
           if (phone && cssScroll) {
             if (sizes === true || !el.classList.contains("par-css")) {
               el.style.transform = "";
-              el.style.setProperty("--par", ((el.offsetHeight - el.parentElement.offsetHeight) / 2).toFixed(1) + "px");
+              el.style.setProperty("--par", ((el.offsetHeight - photoBox(el).offsetHeight) / 2).toFixed(1) + "px");
               el.classList.add("par-css");
             }
             return;
           }
           el.classList.remove("par-css");
-          var box = el.parentElement.getBoundingClientRect();
+          var box = photoBox(el).getBoundingClientRect();
           if (box.bottom < 0 || box.top > vh) return;
           // progress : -1 quand le cadre entre par le bas, +1 quand il sort par le haut ;
           // la photo glisse au plus de sa marge en trop, donc jamais de vide dans le cadre
@@ -1704,7 +1705,7 @@
       desktopJs["reveal-webgl"].then(function () { if (canvas.isConnected) startReveal(canvas); });   // le script arrive juste après main.js
     } else if (canvas && !reduceMotion && window.matchMedia("(hover: hover)").matches) startReveal(canvas);
     function startReveal(canvas) {
-      var revealSrc = window.RUMAH_REVEAL_SRC || canvas.getAttribute("data-reveal");  // la version intégrée passe aussi en file://
+      var revealSrc = window.RUMAH_REVEAL_SRC || canvas.getAttribute("data-reveal-avif") || canvas.getAttribute("data-reveal");  // la version intégrée passe aussi en file://
       // version WebGL (bords organiques, traînée liquide) ; si le navigateur la refuse, version 2D
       canvas.onRevealFail = function () {
         if (!canvas.isConnected) return;
@@ -1797,7 +1798,8 @@
   function reveal2D(canvas) {
     var ctx = canvas.getContext("2d");
     var photo = new Image();
-    photo.src = canvas.getAttribute("data-reveal");
+    photo.onerror = function () { photo.onerror = null; photo.src = canvas.getAttribute("data-reveal"); };   // AVIF non lu : le WebP
+    photo.src = canvas.getAttribute("data-reveal-avif") || canvas.getAttribute("data-reveal");
     var mask = document.createElement("canvas");
     var mctx = mask.getContext("2d");
     var points = [];

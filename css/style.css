@@ -23,6 +23,8 @@ body {
   overflow-x: clip;
 }
 img, video { display: block; max-width: 100%; }
+picture > source { display: none; }
+picture { display: contents; }   /* AVIF + WebP (tools/avif.py) : la balise ne compte pas dans la mise en page, la photo reste placée comme avant */
 a { color: inherit; text-decoration: none; }
 p, h1, h2, h3, ul, figure, blockquote { margin: 0; padding: 0; }
 ul { list-style: none; }
@@ -340,7 +342,7 @@ a.link:hover { border-color: currentColor; }
 .collage video, .collage img { width: 100%; height: auto; aspect-ratio: var(--w) / var(--h); object-fit: cover; }
 /* accueil : chaque visuel du collage glisse dans son cadre au scroll, comme les grandes photos */
 .collage .parallax-mask { position: relative; overflow: hidden; aspect-ratio: var(--w) / var(--h); }
-.collage .parallax-mask > img, .collage .parallax-mask > video { position: absolute; inset: -10% 0; width: 100%; height: 120%; aspect-ratio: auto; object-fit: cover; }
+.collage .parallax-mask img, .collage .parallax-mask > video { position: absolute; inset: -10% 0; width: 100%; height: 120%; aspect-ratio: auto; object-fit: cover; }
 .collage figcaption { position: absolute; left: 0; top: 100%; margin-top: var(--space-2); white-space: nowrap; }
 
 /* --- pied de page -------------------------------------------------------------- */
@@ -519,7 +521,7 @@ a.link:hover { border-color: currentColor; }
 
 /* colonne de texte à droite, comme dans Framer (x = 740 sur 1440) */
 .legal { padding-top: var(--space-30); padding-bottom: var(--space-15); }
-.legal > * { width: min(584px, 100%); margin-left: 51.4%; }
+.legal > *, .legal > :where(picture) > * { width: min(584px, 100%); margin-left: 51.4%; }
 .legal-photo { aspect-ratio: 580 / 580; object-fit: cover; border-radius: var(--radius-photo); margin-bottom: var(--space-30); }
 .legal-block { font-size: var(--small); line-height: var(--long-leading); }
 .legal-block + .legal-block { margin-top: var(--space-30); }
@@ -548,12 +550,12 @@ a.link:hover { border-color: currentColor; }
 .faq-item h3 { margin-bottom: var(--space-3); }
 
 @media (max-width: 1200px) {
-  .legal > * { margin-left: auto; margin-right: 0; }
+  .legal > *, .legal > :where(picture) > * { margin-left: auto; margin-right: 0; }
   .faq-page { padding-left: var(--gutter); grid-template-columns: 220px minmax(0, 1fr); gap: var(--space-10); }
 }
 @media (max-width: 810px) {
   .legal { padding-top: var(--space-15); }
-  .legal > * { width: 100%; margin-left: 0; }
+  .legal > *, .legal > :where(picture) > * { width: 100%; margin-left: 0; }
   .legal-block + .legal-block, .qr-card { margin-top: var(--space-18); }
   .legal-photo { margin-bottom: var(--space-18); }
   .faq-photos { grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
@@ -628,7 +630,7 @@ a.link:hover { border-color: currentColor; }
    une colonne laissée vide à droite ; la photo carrée grandit d'autant */
 @media (min-width: 810px) {
   .legal-right { --grid-col: calc((100% - (var(--grid-columns) - 1) * var(--grid-gap)) / var(--grid-columns)); }
-  .legal-right > * { width: calc(584px + var(--grid-col) + var(--grid-gap)); margin-left: auto; margin-right: calc(var(--grid-col) + var(--grid-gap)); }
+  .legal-right > *, .legal-right > :where(picture) > * { width: calc(584px + var(--grid-col) + var(--grid-gap)); margin-left: auto; margin-right: calc(var(--grid-col) + var(--grid-gap)); }
 }
 
 /* la petite vidéo « The Endless Uluwatu » : seulement sur Overview et Villas */
@@ -915,7 +917,7 @@ main > :has(+ .strip:not(.strip-faq)) { padding-bottom: 0; margin-bottom: 0; }
 }
 
 /* Collage : photo montrée en entier, sans recadrage ni parallaxe (accueil, la chambre) ; la case suit le format de la photo */
-.collage .parallax-mask.is-whole > img { inset: 0; height: 100%; }
+.collage .parallax-mask.is-whole img { inset: 0; height: 100%; }
 
 /* Grain de film qui bouge : photos du collage de l'accueil, petite vidéo du héros et vidéo de « Houses that carry a story ».
    Le carreau de bruit (--grain) est fabriqué par main.js. Le calque déborde de 128 px de chaque côté et la carte graphique

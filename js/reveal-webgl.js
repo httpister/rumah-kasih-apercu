@@ -126,6 +126,7 @@ window.RumahReveal = function (canvas, src) {
       imgW = photo.naturalWidth; imgH = photo.naturalHeight; imgReady = true;
     } catch (e) { ok = false; if (canvas.onRevealFail) canvas.onRevealFail(); }
   };
+  photo.onerror = function () { photo.onerror = null; photo.src = canvas.getAttribute("data-reveal"); };   // AVIF non lu : le WebP
   photo.src = src;
 
   // souris
